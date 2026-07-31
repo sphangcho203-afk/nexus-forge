@@ -25,7 +25,7 @@ func TestCommandDeckNavigationWraps(t *testing.T) {
 		t.Fatalf("expected wrapped selection, got %d", model.CommandIndex)
 	}
 	selected, ok := model.SelectedCommand()
-	if !ok || selected.Name != "/workspace" {
+	if !ok || selected.Name != "/world" {
 		t.Fatalf("unexpected selection: %#v", selected)
 	}
 }

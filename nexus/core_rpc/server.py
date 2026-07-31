@@ -33,11 +33,12 @@ from nexus.providers.base import Message
 from nexus.providers.catalogue import ModelCatalogue
 from nexus.providers.registry import BUILTINS, ProviderRegistry
 from nexus.permissions.store import PermissionGrantStore
+from nexus.permissions.mission_approval import MissionApprovalAssessment, assess_mission
 from nexus.runtime.planner import Planner
 from nexus.runtime.conversation import conversation_payload, conversation_slice, provider_history
 from nexus.runtime.mentions import context_block, resolve_mentions
 from nexus.runtime.capabilities import detect_model_capabilities
-from nexus.runtime.intelligence import TaskKind, analyse_task
+from nexus.runtime.intelligence import TaskKind, TaskProfile, analyse_task
 from nexus.runtime.mission import MissionLedgerError, MissionStore
 from nexus.runtime.brain import build_governed_bridge_prompt
 from nexus.runtime.checkpoints import CheckpointManager
@@ -48,6 +49,8 @@ from nexus.constants import DEFAULT_CHECKPOINT_DIR
 from nexus.sessions.manager import SessionManager
 from nexus.sessions.models import Session
 from nexus.setup import accept_agreement, complete_setup, setup_payload
+from nexus.skills import SkillRegistry, SkillRunner
+from nexus.runtime.kernel_v4 import COGNITIVE_PROTOCOL
 from nexus.tui.commands import COMMAND_SPECS
 from nexus.utils.redaction import redact
 from nexus.core_rpc.protocol import (
@@ -113,8 +116,10 @@ class NexusCoreServer:
         )
         self.tasks: dict[str, asyncio.Task[None]] = {}
         self.pending_approvals: dict[str, dict[str, Any]] = {}
+        self.pending_mission_approvals: dict[str, dict[str, Any]] = {}
         self.permission_grants = PermissionGrantStore()
         self.provider_tests: dict[str, dict[str, Any]] = {}
+        self.skills = SkillRegistry(Path.home() / ".nexus" / "skills")
         self._stopping = False
 
     async def emit(
@@ -273,8 +278,11 @@ class NexusCoreServer:
             "permissions.get": self._permissions_get,
             "permissions.set": self._permissions_set,
             "permission.respond": self._permission_respond,
+            "mission.approval.respond": self._mission_approval_respond,
             "tool.list": self._tool_list,
             "tool.execute": self._tool_execute,
+            "skill.list": self._skill_list,
+            "skill.run": self._skill_run,
             "agent.list": self._agent_list,
             "brain.status": self._brain_status,
             "memory.list": self._memory_list,
@@ -377,6 +385,11 @@ class NexusCoreServer:
                 "ephemeralSideQuestions": True,
                 "interactiveApprovals": True,
                 "repositoryScopedGrants": True,
+                "cognitiveKernelV4": True,
+                "durableWorkflow": True,
+                "specialistHandoffs": True,
+                "skillRegistry": True,
+                "missionControlViews": True,
             },
         }
 
@@ -847,7 +860,7 @@ class NexusCoreServer:
             )
         else:
             task = asyncio.create_task(
-                self._run_agent(task_id, session_id, task_text, provider, model, profile.agent)
+                self._run_agent(task_id, session_id, task_text, provider, model, profile.agent, profile)
             )
         self._track_task(task_id, task)
         return None
@@ -869,6 +882,72 @@ class NexusCoreServer:
         self.tasks[task_id] = task
         task.add_done_callback(lambda _task, task_id=task_id: self.tasks.pop(task_id, None))
 
+    async def _request_mission_approval(
+        self,
+        *,
+        task_id: str,
+        session_id: str,
+        provider: str,
+        model: str,
+        assessment: MissionApprovalAssessment,
+        strict_available: bool,
+    ) -> str | None:
+        await self.emit(
+            "mission.scope.assessed",
+            session_id=session_id,
+            task_id=task_id,
+            data=assessment.to_dict(),
+        )
+        if not assessment.requires_approval:
+            await self.emit(
+                "mission.approval.skipped",
+                session_id=session_id,
+                task_id=task_id,
+                data={
+                    "scale": assessment.scale.value,
+                    "reason": "Mission is below the large-task checkpoint threshold.",
+                    "permissionMode": self.config.agent.permission_mode,
+                },
+            )
+            return self.config.agent.permission_mode
+
+        approval_id = f"mission_approval_{uuid4().hex[:12]}"
+        future: asyncio.Future[str] = asyncio.get_running_loop().create_future()
+        self.pending_mission_approvals[approval_id] = {
+            "future": future,
+            "task_id": task_id,
+            "session_id": session_id,
+            "provider": provider,
+            "model": model,
+            "strict_available": strict_available,
+            "assessment": assessment,
+        }
+        await self.emit(
+            "mission.approval.requested",
+            session_id=session_id,
+            task_id=task_id,
+            data={
+                "approvalId": approval_id,
+                **assessment.to_dict(),
+                "workspace": str(self.workspace),
+                "provider": provider,
+                "model": model,
+                "strictAvailable": strict_available,
+                "persistentAllowed": False,
+            },
+        )
+        try:
+            decision = await future
+        finally:
+            self.pending_mission_approvals.pop(approval_id, None)
+
+        if decision == "deny":
+            await self._emit_cancelled(task_id, session_id)
+            return None
+        if decision == "approve_strict":
+            return "strict"
+        return self.config.agent.permission_mode
+
     async def _run_bridge_task(
         self,
         task_id: str,
@@ -877,21 +956,36 @@ class NexusCoreServer:
         bridge: str,
         model: str,
     ) -> None:
+        profile = analyse_task(
+            content,
+            requested_agent=bridge,
+            ceiling=max(self.config.agent.max_iterations, 18),
+        )
         await self.emit(
             "task.classified",
             session_id=session_id,
             task_id=task_id,
             data={
-                "kind": "external-agent",
-                "complexity": "delegated",
+                "kind": profile.kind.value,
+                "complexity": profile.complexity.value,
                 "agent": bridge,
-                "confidence": 1.0,
+                "confidence": profile.confidence,
                 "iterationBudget": 0,
-                "contextBudget": 0,
-                "signals": ["preferred-agent"],
+                "contextBudget": profile.context_budget,
+                "signals": [*profile.signals, "preferred-agent"],
                 "route": "bridge",
             },
         )
+        mission_mode = await self._request_mission_approval(
+            task_id=task_id,
+            session_id=session_id,
+            provider=bridge,
+            model=model or "agent-default",
+            assessment=assess_mission(content, profile),
+            strict_available=False,
+        )
+        if mission_mode is None:
+            return
         await self.emit(
             "bridge.started",
             session_id=session_id,
@@ -1139,7 +1233,31 @@ class NexusCoreServer:
         except Exception as exc:
             await self._emit_failure(task_id, session_id, provider, model, exc, False)
 
-    async def _run_agent(self, task_id: str, session_id: str, task_text: str, provider: str, model: str, agent: str = "orchestrator") -> None:
+    async def _run_agent(
+        self,
+        task_id: str,
+        session_id: str,
+        task_text: str,
+        provider: str,
+        model: str,
+        agent: str = "orchestrator",
+        profile: TaskProfile | None = None,
+    ) -> None:
+        profile = profile or analyse_task(
+            task_text,
+            requested_agent=agent,
+            ceiling=max(self.config.agent.max_iterations, 18),
+        )
+        mission_mode = await self._request_mission_approval(
+            task_id=task_id,
+            session_id=session_id,
+            provider=provider,
+            model=model,
+            assessment=assess_mission(task_text, profile),
+            strict_available=True,
+        )
+        if mission_mode is None:
+            return
         await self.emit("phase.changed", session_id=session_id, task_id=task_id, data={"phase": "UNDERSTANDING"})
         try:
             async def approve(description: str) -> bool:
@@ -1192,6 +1310,7 @@ class NexusCoreServer:
                 model,
                 approver=approve,
                 credentials=self.credentials,
+                permission_mode=mission_mode,
             )
             loop = asyncio.get_running_loop()
 
@@ -1227,7 +1346,7 @@ class NexusCoreServer:
                 task_text,
                 provider,
                 model,
-                auto_approve=self.config.agent.permission_mode == "autonomous",
+                auto_approve=mission_mode == "autonomous",
                 on_status=status,
                 on_event=agent_event,
                 agent=agent,
@@ -1741,7 +1860,16 @@ class NexusCoreServer:
             self.sessions.save(session)
 
     async def _permissions_get(self, _params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
-        return {"mode": self.config.agent.permission_mode, "modes": ["strict", "balanced", "autonomous"]}
+        return {
+            "mode": self.config.agent.permission_mode,
+            "modes": ["strict", "balanced", "autonomous"],
+            "missionGate": {
+                "large": "required",
+                "critical": "required",
+                "persistentApproval": False,
+                "description": "Large missions require explicit operator authorization before provider execution.",
+            },
+        }
 
     async def _permissions_set(self, params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
         mode = str(params.get("mode") or "")
@@ -1750,6 +1878,43 @@ class NexusCoreServer:
         self.config.agent.permission_mode = mode
         save_config(self.config)
         return {"mode": mode}
+
+    async def _mission_approval_respond(self, params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
+        approval_id = str(params.get("approvalId") or "").strip()
+        decision = str(params.get("decision") or "").strip().lower()
+        note = redact(str(params.get("note") or "").strip())[:300]
+        if decision not in {"approve", "approve_strict", "deny"}:
+            raise RPCError(-32602, "decision must be approve, approve_strict, or deny")
+        pending = self.pending_mission_approvals.get(approval_id)
+        if pending is None:
+            raise RPCError(-32044, "Mission approval request is no longer active")
+        if decision == "approve_strict" and not bool(pending.get("strict_available")):
+            raise RPCError(-32602, "strict mission control is not available for this route")
+        future = pending["future"]
+        assessment = pending["assessment"]
+        permission_mode = "strict" if decision == "approve_strict" else self.config.agent.permission_mode
+        await self.emit(
+            "mission.approval.resolved",
+            session_id=str(pending["session_id"]),
+            task_id=str(pending["task_id"]),
+            data={
+                "approvalId": approval_id,
+                "decision": decision,
+                "accepted": decision in {"approve", "approve_strict"},
+                "permissionMode": permission_mode,
+                "scale": assessment.scale.value,
+                "risk": assessment.risk,
+                "note": note,
+            },
+        )
+        if not future.done():
+            future.set_result(decision)
+        return {
+            "approvalId": approval_id,
+            "decision": decision,
+            "accepted": decision in {"approve", "approve_strict"},
+            "permissionMode": permission_mode,
+        }
 
     async def _permission_respond(self, params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
         approval_id = str(params.get("approvalId") or "").strip()
@@ -1816,20 +1981,54 @@ class NexusCoreServer:
             raise RPCError(-32030, "Tool execution failed", {"tool": name, "detail": redact(str(exc))}) from exc
         return {"name": name, "ok": result.ok, "output": result.output, "metadata": result.metadata}
 
+
+    async def _skill_list(self, _params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
+        return {"skills": [manifest.to_dict() for manifest in self.skills.list()]}
+
+    async def _skill_run(self, params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
+        skill_id = str(params.get("skillId") or params.get("id") or "").strip()
+        if not skill_id:
+            raise RPCError(-32602, "skillId is required")
+        try:
+            manifest = self.skills.get(skill_id)
+        except KeyError as exc:
+            raise RPCError(-32602, str(exc)) from exc
+        _, tools, _, _ = build_runtime(
+            self.config,
+            self.workspace,
+            self.config.routing.default_provider,
+            self.config.routing.default_model,
+            credentials=self.credentials,
+        )
+        approved = bool(params.get("approved", False))
+        async def relay(event_type: str, data: dict[str, Any]) -> None:
+            await self.emit(event_type, data=data)
+        try:
+            result = await SkillRunner(tools).run(
+                manifest,
+                auto_approve=approved or self.config.agent.permission_mode == "autonomous",
+                on_event=relay,
+            )
+        except Exception as exc:
+            raise RPCError(-32031, "Skill execution failed", {"skill": skill_id, "detail": redact(str(exc))}) from exc
+        return result.to_dict()
+
     async def _agent_list(self, _params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
         return {"agents": list(AGENTS)}
 
     async def _brain_status(self, _params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
         return {
-            "protocol": "NEXUS_COGNITIVE_CORE_V3",
+            "protocol": COGNITIVE_PROTOCOL,
             "mode": self.config.agent.brain_mode,
             "maxCycles": self.config.agent.max_iterations,
             "maxRepairs": self.config.agent.max_repairs,
             "noProgressLimit": self.config.agent.no_progress_limit,
-            "loop": ["ORIENT", "DECOMPOSE", "DECIDE", "ACT", "OBSERVE", "VERIFY", "REFLECT", "RECOVER", "REPORT"],
+            "loop": ["INTAKE", "CONTRACT", "MODEL", "DECOMPOSE", "SELECT", "CRITIC", "ACT", "OBSERVE", "VERIFY", "REFLECT", "RECOVER", "REPORT"],
             "gates": ["task contract", "registered tools", "workspace permissions", "evidence ledger", "verification", "no-progress guard"],
-            "providerRole": "Proposes one action per cycle; NEXUS owns state, execution, criticism, evidence, recovery, and completion.",
+            "providerRole": "Proposes actions; NEXUS owns canonical state, strategy, workflow, permissions, criticism, evidence, recovery, and completion.",
+            "strategyProfiles": ["fast", "standard", "deep"],
             "agents": list(AGENTS),
+            "skills": [manifest.to_dict() for manifest in self.skills.list()],
         }
 
     async def _memory_list(self, params: dict[str, Any], _request_id: Any) -> dict[str, Any]:

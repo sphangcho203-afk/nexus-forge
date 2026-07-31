@@ -398,6 +398,10 @@ func handleOverlayKey(ctx context.Context, client *protocol.Client, model *Model
 		respondPermission(ctx, client, model, overlay.Value, "deny", results)
 		return
 	}
+	if overlay.Action == "respond_mission_approval" && (key.Kind == term.KeyEscape || key.Kind == term.KeyLeft) {
+		model.SetNotice("warning", "Mission paused", "This large mission still needs an explicit decision.", "Reopen the checkpoint and approve or deny")
+		return
+	}
 	if overlay.Action == "select_engine" && key.Kind == term.KeyRune {
 		item, ok := overlay.Selected()
 		if !ok {
@@ -850,6 +854,12 @@ func executeOverlaySelection(
 		case "allow_once", "always_repo", "deny":
 			respondPermission(ctx, client, model, approvalID, item.ID, results)
 		}
+	case "respond_mission_approval":
+		approvalID := model.Overlay.Value
+		switch item.ID {
+		case "approve", "approve_strict", "deny":
+			respondMissionApproval(ctx, client, model, approvalID, item.ID, results)
+		}
 	case "select_engine":
 		switch {
 		case strings.HasPrefix(item.ID, "bridge:"):
@@ -1076,6 +1086,22 @@ func executeOverlaySelection(
 		} else {
 			model.SetNotice("success", "Motion updated", item.Label, "Saved")
 		}
+	case "approve_skill":
+		skillID := model.Overlay.Value
+		if item.ID != "approve" {
+			model.CloseOverlay()
+			model.SetNotice("info", "Skill denied", "No skill steps were executed.", "Continue typing")
+			return
+		}
+		model.CloseOverlay()
+		go func() {
+			callCtx, cancel := context.WithTimeout(ctx, 180*time.Second)
+			defer cancel()
+			result, err := client.RunSkill(callCtx, skillID, true)
+			results <- asyncResult{err: err, apply: func(m *Model) {
+				m.AddSystem("SKILL · "+strings.ToUpper(skillID), formatMap(result))
+			}}
+		}()
 	case "approve_shell":
 		commandText := model.Overlay.Value
 		if item.ID != "approve" {
@@ -1206,6 +1232,39 @@ func respondPermission(
 				m.SetNotice("success", "Repository rule saved", "Only this tool is remembered for this repository.", "/permissions manages the overall mode")
 			default:
 				m.SetNotice("info", "Request denied", "No operation was started.", "Steer the task or continue")
+			}
+		}}
+	}()
+}
+
+func respondMissionApproval(
+	ctx context.Context,
+	client *protocol.Client,
+	model *Model,
+	approvalID string,
+	decision string,
+	results chan<- asyncResult,
+) {
+	if model.Overlay != nil {
+		model.Overlay.Loading = true
+	}
+	go func() {
+		callCtx, cancel := context.WithTimeout(ctx, 12*time.Second)
+		defer cancel()
+		err := client.RespondMissionApproval(callCtx, approvalID, decision, "")
+		results <- asyncResult{err: err, apply: func(m *Model) {
+			m.CloseOverlay()
+			switch decision {
+			case "approve":
+				m.MissionApproval = "approved"
+				m.SetNotice("success", "Mission approved", "NEXUS can plan and execute this large mission. Tool-level controls remain active.", "Watch focus, changes, and evidence")
+			case "approve_strict":
+				m.MissionApproval = "approved"
+				m.Permission = "strict"
+				m.SetNotice("success", "Mission approved · strict", "Every write, network action, and command requires a separate approval.", "Maximum operator control enabled")
+			default:
+				m.MissionApproval = "denied"
+				m.SetNotice("info", "Mission denied", "The large mission was cancelled before provider execution.", "Revise the request and submit again")
 			}
 		}}
 	}()
@@ -1628,6 +1687,29 @@ func dispatchCommand(
 				m.AddSystem("COGNITIVE CORE", string(encoded))
 			}}
 		}()
+	case "/mission":
+		loadMissionControl(ctx, client, model, "mission", results)
+	case "/evidence":
+		loadMissionControl(ctx, client, model, "evidence", results)
+	case "/changes":
+		loadMissionControl(ctx, client, model, "changes", results)
+	case "/team":
+		loadMissionControl(ctx, client, model, "team", results)
+	case "/world":
+		loadMissionControl(ctx, client, model, "world", results)
+	case "/skills":
+		loadSkills(ctx, client, model, results)
+	case "/skill":
+		skillID := strings.TrimSpace(argument)
+		if skillID == "" {
+			loadSkills(ctx, client, model, results)
+			return
+		}
+		model.OpenDeck("SKILL CHECKPOINT", "↑↓ choose · →/Enter confirm · ←/Esc deny", "approve_skill", []OverlayItem{
+			{ID: "deny", Label: "Deny", Description: "Do not execute the skill", Meta: "SAFE DEFAULT"},
+			{ID: "approve", Label: "Approve once", Description: skillID, Meta: "PERMISSION-GATED"},
+		}, false)
+		model.Overlay.Value = skillID
 	case "/memory":
 		go func() {
 			callCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -1745,7 +1827,11 @@ func dispatchCommand(
 		model.AddSystem("ABOUT", "NEXUS FORGE "+model.Version+"\nNative Go interface · Python agent core · JSON-RPC event stream\nA labelled, responsive engineering console with provider routing, tools, sessions, verification, and defensive local analysis.")
 	case "/plan":
 		if strings.TrimSpace(argument) == "" {
-			model.SetComposer("/plan ")
+			if model.MissionID != "" {
+				loadMissionControl(ctx, client, model, "plan", results)
+			} else {
+				model.SetComposer("/plan ")
+			}
 			return
 		}
 		if model.Busy {
@@ -1775,6 +1861,166 @@ func dispatchCommand(
 	default:
 		model.AddSystem("ERROR", "Command is listed by the core but has no Go handler: "+command)
 	}
+}
+
+func requireMission(model *Model) (string, bool) {
+	missionID := strings.TrimSpace(model.MissionID)
+	if missionID == "" {
+		model.SetNotice("info", "No active mission", "Start a task before opening mission views.", "Type a task or use /run")
+		return "", false
+	}
+	return missionID, true
+}
+
+func loadMissionControl(ctx context.Context, client *protocol.Client, model *Model, view string, results chan<- asyncResult) {
+	missionID, ok := requireMission(model)
+	if !ok {
+		return
+	}
+	go func() {
+		callCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+		state, err := client.GetMission(callCtx, missionID)
+		results <- asyncResult{err: err, apply: func(m *Model) {
+			switch view {
+			case "mission":
+				strategy, _ := state["strategy"].(map[string]any)
+				workflow, _ := state["workflow"].(map[string]any)
+				items := []OverlayItem{
+					{ID: "status", Label: "Status", Description: stringValue(state["status"]), Meta: strings.ToUpper(stringValue(state["phase"]))},
+					{ID: "focus", Label: "Current focus", Description: stringValue(state["focus"]), Meta: stringValue(state["focusId"])},
+					{ID: "strategy", Label: "Strategy", Description: stringValue(strategy["mode"]), Meta: fmt.Sprintf("%v cycles", strategy["max_cycles"])},
+					{ID: "provider", Label: "Provider", Description: stringValue(state["provider"]) + " / " + stringValue(state["model"]), Meta: strings.ToUpper(stringValue(state["providerHealth"]))},
+					{ID: "progress", Label: "Progress", Description: fmt.Sprintf("%d%% · revision %d", numericInt(state["progressPercent"]), numericInt(state["revision"])), Meta: fmt.Sprintf("%v nodes", countArray(workflow["nodes"]))},
+					{ID: "permissions", Label: "Change control", Description: stringValue(state["permissionMode"]), Meta: strings.ToUpper(stringValue(state["missionApproval"]))},
+				}
+				m.OpenDeck("MISSION CONTROL", "↑↓ inspect · ←/Esc back", "show_item", items, false)
+			case "plan":
+				rows := workGraphRows(state)
+				if len(rows) == 0 {
+					m.AddSystem("PLAN", "No work graph is available yet.")
+					return
+				}
+				m.OpenDeck("PLAN · WORK GRAPH", "↑↓ inspect · type to filter · ←/Esc back", "show_item", rows, true)
+			case "evidence":
+				rows := objectRows(state["evidence"], func(index int, row map[string]any) OverlayItem {
+					return OverlayItem{ID: fmt.Sprintf("E%03d", index+1), Label: stringValue(row["kind"]) + " · " + stringValue(row["source"]), Description: stringValue(row["detail"]), Meta: truthMeta(row["ok"])}
+				})
+				if len(rows) == 0 {
+					m.AddSystem("EVIDENCE", "No mission evidence has been recorded yet.")
+					return
+				}
+				m.OpenDeck("EVIDENCE BOARD", "↑↓ inspect · type to filter · ←/Esc back", "show_item", rows, true)
+			case "changes":
+				rows := objectRows(state["toolRuns"], func(index int, row map[string]any) OverlayItem {
+					tool := stringValue(row["tool"])
+					return OverlayItem{ID: fmt.Sprintf("C%03d", index+1), Label: tool, Description: stringValue(row["output"]), Meta: truthMeta(row["ok"])}
+				})
+				filtered := rows[:0]
+				for _, row := range rows {
+					if isChangeTool(row.Label) {
+						filtered = append(filtered, row)
+					}
+				}
+				if len(filtered) == 0 {
+					m.AddSystem("CHANGES", "No workspace-changing tool activity has been recorded.")
+					return
+				}
+				m.OpenDeck("CHANGES", "↑↓ inspect · type to filter · ←/Esc back", "show_item", filtered, true)
+			case "team":
+				rows := workGraphRows(state)
+				if len(rows) == 0 {
+					m.AddSystem("AGENT TEAM", "No specialist assignments are available yet.")
+					return
+				}
+				m.OpenDeck("AGENT TEAM", "↑↓ inspect · type to filter · ←/Esc back", "show_item", rows, true)
+			case "world":
+				world, _ := state["worldModel"].(map[string]any)
+				rows := objectRows(world["facts"], func(index int, row map[string]any) OverlayItem {
+					return OverlayItem{ID: stringValue(row["id"]), Label: "Observed fact", Description: stringValue(row["statement"]), Meta: stringValue(row["source"])}
+				})
+				if unknowns, ok := world["unknowns"].([]any); ok {
+					for index, value := range unknowns {
+						rows = append(rows, OverlayItem{ID: fmt.Sprintf("U%03d", index+1), Label: "Unknown", Description: stringValue(value), Meta: "OPEN"})
+					}
+				}
+				if len(rows) == 0 {
+					m.AddSystem("WORLD MODEL", "No observed facts or unresolved unknowns yet.")
+					return
+				}
+				m.OpenDeck("WORLD MODEL", "↑↓ inspect · type to filter · ←/Esc back", "show_item", rows, true)
+			}
+		}}
+	}()
+}
+
+func loadSkills(ctx context.Context, client *protocol.Client, model *Model, results chan<- asyncResult) {
+	go func() {
+		callCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+		rows, err := client.ListSkills(callCtx)
+		results <- asyncResult{err: err, apply: func(m *Model) {
+			items := make([]OverlayItem, 0, len(rows))
+			for _, row := range rows {
+				steps := countArray(row["steps"])
+				items = append(items, OverlayItem{ID: stringValue(row["id"]), Label: stringValue(row["name"]), Description: stringValue(row["description"]), Meta: fmt.Sprintf("%d steps · %s", steps, stringValue(row["version"]))})
+			}
+			if len(items) == 0 {
+				m.AddSystem("SKILLS", "No installed skills.")
+				return
+			}
+			m.OpenDeck("SKILL REGISTRY", "↑↓ inspect · type to filter · /skill NAME to run", "show_item", items, true)
+		}}
+	}()
+}
+
+func countArray(value any) int {
+	if rows, ok := value.([]any); ok {
+		return len(rows)
+	}
+	return 0
+}
+func truthMeta(value any) string {
+	if ok, exists := value.(bool); exists && ok {
+		return "VERIFIED"
+	}
+	return "FAILED"
+}
+func objectRows(value any, build func(int, map[string]any) OverlayItem) []OverlayItem {
+	rows, _ := value.([]any)
+	items := make([]OverlayItem, 0, len(rows))
+	for index, value := range rows {
+		if row, ok := value.(map[string]any); ok {
+			items = append(items, build(index, row))
+		}
+	}
+	return items
+}
+func workGraphRows(state map[string]any) []OverlayItem {
+	value := state["workGraph"]
+	if workflow, ok := state["workflow"].(map[string]any); ok {
+		if nodes, exists := workflow["nodes"]; exists {
+			value = nodes
+		}
+	}
+	return objectRows(value, func(index int, row map[string]any) OverlayItem {
+		owner := stringValue(row["owner"])
+		if owner == "" {
+			owner = stringValue(row["assigned_agent"])
+		}
+		status := stringValue(row["status"])
+		if status == "" {
+			status = "pending"
+		}
+		return OverlayItem{ID: stringValue(row["id"]), Label: stringValue(row["title"]), Description: stringValue(row["objective"]), Meta: strings.ToUpper(status) + " · " + owner}
+	})
+}
+func isChangeTool(name string) bool {
+	switch name {
+	case "write_file", "atomic_edit", "checkpoint_restore", "shell", "create_zip":
+		return true
+	}
+	return false
 }
 
 func loadContextFiles(ctx context.Context, client *protocol.Client, model *Model, results chan<- asyncResult) {

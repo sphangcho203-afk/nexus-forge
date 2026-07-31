@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.5.0-alpha.31
+
+- Rebuilt native and Python terminal surfaces around a living semantic timeline.
+- Added a distinct Mission Home with the NEXUS Operator Core, route, workspace, control mode, recent missions, and launch actions.
+- Added live seconds to mobile, desktop, and recovery headers.
+- Added todo-style execution state, hierarchical tool activity, evidence acknowledgements, and calmer completion rendering.
+- Added the Operator Core GitHub sticker in full-colour and monochrome assets.
+- Supervise the native interface from the Python entrypoint and automatically open a recovery surface after unexpected native exits.
+- Restore terminal mode before fallback instead of leaving raw mode or alternate-screen state behind.
+- Catch SIGQUIT in the native process and cancel cleanly rather than printing a runtime goroutine dump.
+- Harden protocol-client shutdown with idempotent close operations and reader-owned event-stream closure.
+- Preserve mission, provider, credential, session, memory, checkpoint, and workspace state across fallback.
+
+## 0.5.0-alpha.30
+
+- Fix Codex CLI hanging or failing with `Reading additional input from stdin...` under Termux/proot child-process execution.
+- Send Codex prompts through explicit forced-stdin mode and close the pipe before consuming JSONL output.
+- Apply the same transport contract to resumed Codex sessions.
+- Remove governed prompt content from process argument telemetry.
+- Add initial and resumed-session regressions that verify exact stdin delivery and EOF.
+- Make the GitHub publisher generate its checksum asset when the separate `.sha256` download is missing.
+- Bump the component contract to v7 so mixed Alpha.29/Alpha.30 installations are rejected.
+
+## 0.5.0-alpha.29
+
+- Rebuilt mobile and desktop presentation around a semantic mission-control hierarchy.
+- Removed cheap full-card borders and generic `Working…` placeholders from primary conversation flows.
+- Added phase-aware experience labels, live narratives, latency signals, proof state, control state, and recent observable events.
+- Added launch-readiness protocol and `nexus launch-check` with explicit blocking and non-blocking gates.
+- Rebuilt mission and tool approval surfaces around scope, guarantees, and operator decisions.
+- Rebuilt official provider authorization explanation and inline recovery presentation.
+- Added Alpha.29 launch-surface, permission, provider, width, latency, desktop, and checkpoint regressions.
+- Bumped RPC protocol to 1.1 and component contract to v6.
+- Rebuilt the NEXUS Core Sigil, repository hero, social preview, and monochrome mark.
+
+## 0.5.0-alpha.28
+
+- Add Cognitive Kernel v4 contracts, world model, proof obligations, and Fast, Standard, and Deep strategy profiles.
+- Add a durable dependency workflow with retries, evidence, cancellation, specialist assignment, concurrency capacity, and write-scope locks.
+- Add health-aware provider routing with typed authentication, quota, timeout, network, malformed-response, unsupported, degraded, and quarantined states.
+- Expand specialist manifests with exclusions, permission scopes, handoff conditions, concurrency limits, and deliverable contracts.
+- Add a versioned skill registry and permission-aware skill runner with repository-audit and release-readiness skills.
+- Add working, episodic, semantic, procedural, and preference memory classes with provenance, confidence, visibility, editing, and deletion.
+- Add Mission, Team, Changes, Evidence, World, Skills, and Skill control-surface commands.
+- Add deterministic `nexus evaluate` control-plane benchmarks that consume no provider usage.
+- Upgrade RPC protocol to 1.0 and component contract to v5.
+
+## 0.5.0-alpha.27
+
+- Add deterministic large and critical mission assessment before provider execution.
+- Require explicit per-mission authorization for broad, high-complexity, architecture, release, security, integration, and critical-impact work.
+- Add Approve, Approve with Strict controls, and Deny and revise decisions.
+- Keep mission authorization independent from tool-level permissions and repository grants.
+- Persist scope assessment and approval status in canonical MissionState and the hash-chained mission ledger.
+- Add `mission.approval.respond`, RPC protocol 0.9, and component contract v4.
+- Add non-interactive CLI refusal for large missions without explicit `--auto-approve`.
+- Expand the native mission field with class, risk, change surface, approval state, and mission-scoped permission mode.
+- Replace the previous rounded neon logo with the crisp Forge Sigil and add monochrome assets.
+- Add Python and Go regressions for scope classification, strict mission approval, canonical replay, RPC resolution, and native rendering.
+
 ## 0.5.0-alpha.26
 
 - Add a hash-chained, append-only mission event ledger.

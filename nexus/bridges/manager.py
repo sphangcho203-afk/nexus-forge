@@ -235,13 +235,22 @@ class AgentBridgeManager:
             raise FileNotFoundError(f"{spec.name} is not installed or is not on PATH")
         external_session = self.session_store.get(nexus_session_id, bridge_id)
         argv = self._run_argv(spec, executable, prompt, external_session, model)
+        # Codex treats any non-TTY stdin as optional prompt context, even when a
+        # positional prompt is present.  Under a wrapper/proot bridge this can
+        # leave the reader waiting forever for EOF ("Reading additional input
+        # from stdin...").  Force the documented stdin prompt mode instead:
+        # pass `-`, write the complete prompt, and close the pipe immediately.
+        stdin_payload = prompt.encode("utf-8") if spec.id == "codex" else None
         started = time.monotonic()
         if on_event:
-            await on_event({"kind": "started", "bridge": bridge_id, "argv": [Path(argv[0]).name, *argv[1:-1]]})
+            visible_argv = [Path(argv[0]).name, *argv[1:]]
+            if visible_argv and visible_argv[-1] == "-":
+                visible_argv[-1] = "<stdin-prompt>"
+            await on_event({"kind": "started", "bridge": bridge_id, "argv": visible_argv})
         process = await asyncio.create_subprocess_exec(
             *argv,
             cwd=str(self.workspace),
-            stdin=asyncio.subprocess.DEVNULL,
+            stdin=asyncio.subprocess.PIPE if stdin_payload is not None else asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
             env=self._environment(),
@@ -249,6 +258,19 @@ class AgentBridgeManager:
         )
         assert process.stdout is not None
         assert process.stderr is not None
+        if stdin_payload is not None:
+            assert process.stdin is not None
+            try:
+                process.stdin.write(stdin_payload)
+                await process.stdin.drain()
+            except (BrokenPipeError, ConnectionResetError):
+                # The child may reject arguments and exit before consuming the
+                # prompt; stderr below will preserve the useful failure reason.
+                pass
+            finally:
+                process.stdin.close()
+                with suppress(BrokenPipeError, ConnectionResetError):
+                    await process.stdin.wait_closed()
         message_chunks: list[str] = []
         stream_text = ""
         final_text = ""
@@ -315,7 +337,7 @@ class AgentBridgeManager:
             session_id=captured_session,
             exit_code=return_code,
             duration_ms=duration_ms,
-            metadata={"executable": Path(executable).name, "structuredOutput": spec.structured_output},
+            metadata={"executable": Path(executable).name, "structuredOutput": spec.structured_output, "promptTransport": "stdin" if spec.id == "codex" else "argv"},
         )
 
     def _run_argv(self, spec: BridgeSpec, executable: str, prompt: str, external_session: str | None, model: str | None) -> list[str]:
@@ -324,9 +346,9 @@ class AgentBridgeManager:
             if model:
                 args.extend(["--model", model])
             if external_session:
-                args.extend(["resume", external_session, prompt])
+                args.extend(["resume", external_session, "-"])
             else:
-                args.append(prompt)
+                args.append("-")
             return args
         if spec.id == "claude":
             args = [executable, "-p", "--output-format", "stream-json", "--verbose"]

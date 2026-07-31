@@ -207,6 +207,12 @@ class MissionState:
     focus_id: str = ""
     focus: str = ""
     contract: dict[str, Any] = field(default_factory=dict)
+    strategy: dict[str, Any] = field(default_factory=dict)
+    workflow: dict[str, Any] = field(default_factory=dict)
+    world_model: dict[str, Any] = field(default_factory=dict)
+    team: dict[str, Any] = field(default_factory=dict)
+    scope_assessment: dict[str, Any] = field(default_factory=dict)
+    mission_approval: dict[str, Any] = field(default_factory=dict)
     plan: dict[str, Any] = field(default_factory=dict)
     work_graph: list[dict[str, Any]] = field(default_factory=list)
     active_action: dict[str, Any] | None = None
@@ -243,6 +249,12 @@ class MissionState:
             "focusId": self.focus_id,
             "focus": self.focus,
             "contract": dict(self.contract),
+            "strategy": dict(self.strategy),
+            "workflow": dict(self.workflow),
+            "worldModel": dict(self.world_model),
+            "team": dict(self.team),
+            "scopeAssessment": dict(self.scope_assessment),
+            "missionApproval": dict(self.mission_approval),
             "plan": dict(self.plan),
             "workGraph": [dict(item) for item in self.work_graph],
             "activeAction": dict(self.active_action) if self.active_action else None,
@@ -306,6 +318,12 @@ class MissionState:
             "progressPercent": self.progress_percent,
             "focusId": self.focus_id,
             "focus": self.focus,
+            "strategy": dict(self.strategy),
+            "workflow": dict(self.workflow),
+            "worldModel": dict(self.world_model),
+            "team": dict(self.team),
+            "scopeAssessment": dict(self.scope_assessment),
+            "missionApproval": dict(self.mission_approval),
             "workGraph": [dict(item) for item in self.work_graph],
             "activeAction": dict(self.active_action) if self.active_action else None,
             "blockerCount": len(self.blockers),
@@ -407,8 +425,38 @@ def reduce_mission(state: MissionState, event: MissionEvent) -> MissionState:
 
     if event_type in {"message.accepted", "agent.started", "bridge.started", "model.request.started"}:
         state.status = MissionStatus.RUNNING
+    if event_type == "mission.scope.assessed":
+        state.scope_assessment = dict(data)
+    elif event_type == "mission.approval.requested":
+        state.status = MissionStatus.WAITING
+        state.phase = "MISSION_APPROVAL"
+        state.mission_approval = {**dict(data), "status": "pending"}
+        state.blockers.append({
+            "kind": "mission_approval",
+            "approvalId": _string(data.get("approvalId")),
+            "risk": _string(data.get("risk")),
+            "detail": _string(data.get("summary")),
+            "timestamp": event.timestamp,
+        })
+        state.blockers = state.blockers[-100:]
+    elif event_type == "mission.approval.resolved":
+        accepted = bool(data.get("accepted"))
+        state.mission_approval = {**state.mission_approval, **dict(data), "status": "approved" if accepted else "denied"}
+        state.permission_mode = _string(data.get("permissionMode")) or state.permission_mode
+        state.blockers = [
+            item for item in state.blockers
+            if not (item.get("kind") == "mission_approval" and item.get("approvalId") == data.get("approvalId"))
+        ]
+        if accepted:
+            state.status = MissionStatus.RUNNING
+            state.phase = "ORIENT"
+    elif event_type == "mission.approval.skipped":
+        state.mission_approval = {**dict(data), "status": "not_required"}
+        state.permission_mode = _string(data.get("permissionMode")) or state.permission_mode
     if event_type == "task.classified":
         state.agent = _string(data.get("agent")) or state.agent
+        if isinstance(data.get("strategy"), dict):
+            state.strategy = dict(data["strategy"])
     elif event_type == "contract.created":
         state.contract = dict(data)
         state.permission_mode = _string(data.get("permissionMode")) or state.permission_mode
@@ -417,6 +465,30 @@ def reduce_mission(state: MissionState, event: MissionEvent) -> MissionState:
         state.plan = dict(raw_plan)
         state.work_graph = _work_graph_from_plan(state.plan)
         state.phase = "DECOMPOSE"
+    elif event_type == "workflow.initialized":
+        if isinstance(data.get("strategy"), dict):
+            state.strategy = dict(data["strategy"])
+        if isinstance(data.get("workflow"), dict):
+            state.workflow = dict(data["workflow"])
+            nodes = state.workflow.get("nodes")
+            if isinstance(nodes, list):
+                state.work_graph = [dict(item) for item in nodes if isinstance(item, dict)]
+        if isinstance(data.get("worldModel"), dict):
+            state.world_model = dict(data["worldModel"])
+        state.phase = "DECOMPOSE"
+    elif event_type == "agent.assigned":
+        agent_id = _string(data.get("agent"))
+        work_item = _string(data.get("workItem"))
+        state.agent = agent_id or state.agent
+        assignments = dict(state.team.get("assignments") or {})
+        if agent_id and work_item:
+            assignments[agent_id] = work_item
+        state.team = {**state.team, "assignments": assignments, "activeAgent": agent_id, "updatedAt": event.timestamp}
+        if isinstance(data.get("workflow"), dict):
+            state.workflow = dict(data["workflow"])
+    elif event_type == "world.observed":
+        if isinstance(data.get("worldModel"), dict):
+            state.world_model = dict(data["worldModel"])
     elif event_type == "brain.initialized":
         snapshot = data.get("snapshot") if isinstance(data.get("snapshot"), dict) else {}
         if isinstance(snapshot.get("workGraph"), list):
@@ -438,6 +510,10 @@ def reduce_mission(state: MissionState, event: MissionEvent) -> MissionState:
         state.focus_id = _string(data.get("focusId")) or state.focus_id
         if isinstance(data.get("workGraph"), list):
             state.work_graph = [dict(item) for item in data["workGraph"] if isinstance(item, dict)]
+        if isinstance(data.get("workflow"), dict):
+            state.workflow = dict(data["workflow"])
+        if isinstance(data.get("workflow"), dict):
+            state.workflow = dict(data["workflow"])
     elif event_type == "phase.changed":
         state.phase = _string(data.get("phase")) or state.phase
     elif event_type == "tool.started":

@@ -10,7 +10,7 @@ import (
 
 func TestMobileWorkspaceKeepsTheBrandedArchitectureVisible(t *testing.T) {
 	model := NewModel("/tmp/nexus-agent", "mock", "nexus-mock", nil)
-	model.Version = "0.5.0-alpha.26"
+	model.Version = "0.5.0-alpha.31"
 	model.GitBranch = "main"
 	model.FileCount = 217
 	model.SkipBoot()
@@ -22,13 +22,17 @@ func TestMobileWorkspaceKeepsTheBrandedArchitectureVisible(t *testing.T) {
 		"IDLE",
 		"ENGINE",
 		"ACCESS",
-		"SYSTEM MAP",
-		"REPOSITORY",
-		"CHANGE CONTROL",
-		"ACCOUNT BOUNDARY",
-		"SESSION SYSTEMS",
+		"MISSION HOME",
+		"WELCOME BACK, OPERATOR",
+		"ROUTE",
+		"WORKSPACE",
+		"CONTROL",
+		"MEMORY",
+		"START A MISSION",
+		"/run TASK",
 		"/provider",
-		"/btw",
+		"/mission",
+		"/help",
 		"NEXUS may be wrong",
 	} {
 		if !strings.Contains(rendered, expected) {
@@ -66,9 +70,10 @@ func TestMobileWorkingStateShowsLabeledExecutionInsteadOfGenericWorking(t *testi
 		"04 VERIFY",
 		"Repository map",
 		"Updating auth broker",
-		"MISSION FIELD // CANONICAL",
-		"LEDGER",
-		"CHANGE POLICY",
+		"FOCUS",
+		"PROOF",
+		"CONTROL",
+		"RECENT SIGNALS",
 		"Enter steer",
 		"Tab queue",
 	} {
@@ -79,8 +84,10 @@ func TestMobileWorkingStateShowsLabeledExecutionInsteadOfGenericWorking(t *testi
 	if strings.Contains(rendered, "Working…") {
 		t.Fatalf("generic working placeholder leaked into labeled execution:\n%s", rendered)
 	}
-	if strings.Contains(rendered, "\n\n\n") {
-		t.Fatalf("working architecture contains an unstructured blank field:\n%s", rendered)
+	for _, cheap := range []string{"╭─", "╰─", "Working…"} {
+		if strings.Contains(rendered, cheap) {
+			t.Fatalf("working architecture contains retired chrome %q:\n%s", cheap, rendered)
+		}
 	}
 }
 
@@ -116,19 +123,19 @@ func TestProviderDeckDoesNotCreateAnEmptyMobileField(t *testing.T) {
 
 	rendered := stripANSI(Render(model, 72, 60, 0))
 	for _, expected := range []string{
-		"SYSTEM MAP // READY",
+		"CONTROL SURFACE // READY",
 		"ENGINE // AUTHORIZE + ROUTE",
 		"OpenAI Codex",
 		"AUTHORIZATION FLOW // OFFICIAL",
-		"CLI opens the provider browser",
+		"Open the provider's official sign-in flow",
 		"device-code authorization",
 	} {
 		if !strings.Contains(rendered, expected) {
 			t.Fatalf("provider architecture missing %q:\n%s", expected, rendered)
 		}
 	}
-	if strings.Contains(rendered, "\n\n\n") {
-		t.Fatalf("provider architecture contains an unstructured blank field:\n%s", rendered)
+	if strings.Contains(rendered, "╭─") || strings.Contains(rendered, "╰─") {
+		t.Fatalf("provider architecture contains retired box chrome:\n%s", rendered)
 	}
 }
 

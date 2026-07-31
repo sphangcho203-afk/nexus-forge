@@ -1,39 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="NEXUS FORGE logo mark">
-
-<defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#07070C"/>
-    <stop offset="0.52" stop-color="#0C0A16"/>
-    <stop offset="1" stop-color="#07131A"/>
-  </linearGradient>
-  <linearGradient id="purple" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0" stop-color="#C084FC"/>
-    <stop offset="0.55" stop-color="#8B5CF6"/>
-    <stop offset="1" stop-color="#22D3EE"/>
-  </linearGradient>
-  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.10"/>
-    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.025"/>
-  </linearGradient>
-  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-    <feGaussianBlur stdDeviation="10" result="b"/>
-    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-  </filter>
-  <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
-    <path d="M48 0H0V48" fill="none" stroke="#A970FF" stroke-opacity="0.08" stroke-width="1"/>
-  </pattern>
-</defs>
-
-<rect width="512" height="512" rx="104" fill="url(#bg)"/>
-<rect x="1.5" y="1.5" width="509" height="509" rx="102.5" fill="none" stroke="#A970FF" stroke-opacity="0.35" stroke-width="3"/>
-<circle cx="256" cy="256" r="166" fill="none" stroke="#22D3EE" stroke-opacity="0.16" stroke-width="2" stroke-dasharray="10 16"/>
-<circle cx="256" cy="256" r="116" fill="none" stroke="#A970FF" stroke-opacity="0.22" stroke-width="2"/>
-<g filter="url(#glow)">
-  <path d="M142 358V154h54l120 126V154h54v204h-48L196 226v132z" fill="none" stroke="url(#purple)" stroke-width="24" stroke-linejoin="round"/>
-  <circle cx="154" cy="154" r="12" fill="#C084FC"/>
-  <circle cx="358" cy="154" r="12" fill="#22D3EE"/>
-  <circle cx="154" cy="358" r="12" fill="#22D3EE"/>
-  <circle cx="358" cy="358" r="12" fill="#C084FC"/>
-</g>
-<path d="M92 256h48M372 256h48M256 92v48M256 372v48" stroke="#F5F2FF" stroke-opacity="0.25" stroke-width="4" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="NEXUS FORGE core sigil">
+  <defs>
+    <linearGradient id="edge" x1="88" y1="72" x2="424" y2="440" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E9D5FF"/><stop offset="0.42" stop-color="#A970FF"/><stop offset="1" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="rail" x1="150" y1="140" x2="362" y2="372" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8F7FF"/><stop offset="0.46" stop-color="#B56CFF"/><stop offset="1" stop-color="#56E6F3"/>
+    </linearGradient>
+    <radialGradient id="field" cx="50%" cy="44%" r="70%">
+      <stop stop-color="#171027"/><stop offset="0.62" stop-color="#090A11"/><stop offset="1" stop-color="#040509"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="#05060A"/>
+  <!-- Broken forge frame: recognizable even at favicon scale. -->
+  <path d="M126 42H386L470 126V210H438V139L373 74H139L74 139V210H42V126Z" fill="url(#edge)"/>
+  <path d="M42 302H74V373L139 438H373L438 373V302H470V386L386 470H126L42 386Z" fill="url(#edge)"/>
+  <path d="M96 151L151 96H361L416 151V361L361 416H151L96 361Z" fill="url(#field)" stroke="#A970FF" stroke-opacity=".25" stroke-width="4"/>
+  <!-- The N is constructed from load-bearing rails, not a font glyph. -->
+  <path d="M142 354V158L176 124H220V238L322 124H370V354L336 388H292V274L190 388H142Z" fill="url(#rail)"/>
+  <path d="M180 164V321L322 164V350" fill="none" stroke="#06070C" stroke-width="35" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M180 164V321L322 164V350" fill="none" stroke="url(#rail)" stroke-width="18" stroke-linecap="square" stroke-linejoin="miter"/>
+  <!-- Evidence core. -->
+  <path d="M256 219L293 256L256 293L219 256Z" fill="#06070C" stroke="#F8F7FF" stroke-width="7"/>
+  <path d="M256 237L275 256L256 275L237 256Z" fill="#22D3EE"/>
+  <circle cx="180" cy="164" r="8" fill="#E9D5FF"/><circle cx="322" cy="164" r="8" fill="#22D3EE"/>
+  <circle cx="180" cy="350" r="8" fill="#22D3EE"/><circle cx="322" cy="350" r="8" fill="#A970FF"/>
+  <!-- Four hard anchors imply control, verification, recovery, report. -->
+  <path d="M28 256H92M420 256H484M256 28V92M256 420V484" stroke="#F8F7FF" stroke-opacity=".42" stroke-width="8"/>
 </svg>

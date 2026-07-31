@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="NEXUS Operator Core sticker">
+<defs>
+  <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#D9C5FF"/><stop offset=".45" stop-color="#9C6CFF"/><stop offset="1" stop-color="#38D9F5"/></linearGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#191625"/><stop offset="1" stop-color="#080A10"/></linearGradient>
+  <radialGradient id="core"><stop stop-color="#F8F7FF"/><stop offset=".25" stop-color="#67E8F9"/><stop offset="1" stop-color="#8B5CF6"/></radialGradient>
+  <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="18" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="30" stdDeviation="28" flood-color="#000" flood-opacity=".55"/></filter>
+</defs>
+<ellipse cx="512" cy="865" rx="270" ry="54" fill="#080A10" opacity=".7"/>
+<g filter="url(#shadow)">
+  <path d="M304 204 420 120h184l116 84 74 132v286L716 760 604 838H420l-112-78-78-138V336Z" fill="#07080D" stroke="url(#frame)" stroke-width="22"/>
+  <path d="M324 224 430 148h164l106 76 66 120v266l-68 120-104 76H430l-104-76-68-120V344Z" fill="url(#glass)" stroke="#FFFFFF" stroke-opacity=".08" stroke-width="6"/>
+  <path d="M350 298h324l58 74v208l-58 74H350l-58-74V372Z" fill="#05070B" stroke="#393248" stroke-width="8"/>
+  <path d="M382 390h92l36 28-36 28h-92l-34-28Z" fill="#A970FF" filter="url(#glow)"/>
+  <path d="M642 390h-92l-36 28 36 28h92l34-28Z" fill="#22D3EE" filter="url(#glow)"/>
+  <circle cx="512" cy="530" r="64" fill="#080A10" stroke="url(#frame)" stroke-width="11"/>
+  <path d="m512 484 46 46-46 46-46-46Z" fill="url(#core)" filter="url(#glow)"/>
+  <path d="M416 620h192" stroke="#5B536A" stroke-width="12" stroke-linecap="round"/>
+  <path d="M447 660h130" stroke="#2B2734" stroke-width="9" stroke-linecap="round"/>
+  <path d="M512 120V60" stroke="url(#frame)" stroke-width="18" stroke-linecap="round"/>
+  <path d="m512 40 30 30-30 30-30-30Z" fill="#0A0B10" stroke="#67E8F9" stroke-width="8"/>
+  <path d="M230 404 136 350l-60 44 92 86" fill="#0B0C12" stroke="#9C6CFF" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M794 404 888 350l60 44-92 86" fill="#0B0C12" stroke="#38D9F5" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M300 692 202 754l-8 86 114-46" fill="#0B0C12" stroke="#9C6CFF" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M724 692 822 754l8 86-114-46" fill="#0B0C12" stroke="#38D9F5" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M350 264h324" stroke="#FFFFFF" stroke-opacity=".12" stroke-width="6"/>
+  <path d="M352 720h320" stroke="#FFFFFF" stroke-opacity=".06" stroke-width="6"/>
+</g>
+<g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" text-anchor="middle">
+  <text x="512" y="930" fill="#F8F7FF" font-size="46" font-weight="800" letter-spacing="12">NEXUS</text>
+  <text x="512" y="975" fill="#8D879C" font-size="22" letter-spacing="6">OPERATOR CORE</text>
+</g>
+</svg>

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 import inspect
 import json
+import os
 from pathlib import Path
 import platform
 import shutil
@@ -93,7 +94,14 @@ class NexusTUIApplication:
     - mouse reporting stays disabled so Termux owns taps and soft-keyboard behaviour.
     """
 
-    def __init__(self, workspace: Path | None = None, *, input=None, output=None) -> None:
+    def __init__(
+        self,
+        workspace: Path | None = None,
+        *,
+        input=None,
+        output=None,
+        startup_notice: str | None = None,
+    ) -> None:
         ensure_default_config()
         self.workspace = (workspace or Path.cwd()).resolve()
         self.config = load_config()
@@ -117,6 +125,8 @@ class NexusTUIApplication:
         self._last_side_question = ""
         self._last_side_answer = ""
         self._streaming_index: int | None = None
+        self.startup_notice = startup_notice or ""
+        self.fallback_mode = bool(startup_notice or os.environ.get("NEXUS_NATIVE_FALLBACK"))
         self._input = input
         self._output = output
 
@@ -207,44 +217,42 @@ class NexusTUIApplication:
         )
         self._refresh_workspace()
         self._render_tasks()
-        self.append(
-            "system",
-            "NEXUS ready. Enter sends. Long messages wrap. Type / for commands.",
-            status="READY",
-        )
+        self._render_timeline()
+        if self.startup_notice:
+            self.append("system", self.startup_notice, status="RECOVERY SURFACE")
 
     @staticmethod
     def _style() -> Style:
         return Style.from_dict({
-            "header": "#dedbd3",
-            "brand": "#c8a978 bold",
-            "provider": "#c8a978 bold",
-            "muted": "#777777",
-            "phase": "#9a9a9a",
-            "phase.active": "#c8a978 bold",
-            "phase.ok": "#a8b59a bold",
-            "footer": "#777777",
-            "footer.key": "#dedbd3 bold",
-            "section": "#c8a978 bold",
-            "input-label": "#9a9a9a",
-            "divider": "#3a3a3a",
-            "conversation": "#dedbd3",
-            "side": "#9a9a9a",
-            "composer": "#dedbd3",
-            "prompt": "#c8a978 bold",
-            "command-menu": "#c6c6c6",
-            "command.selected": "#dedbd3 bold underline",
-            "command.meta": "#777777",
-            "deck": "#c6c6c6",
-            "deck.selected": "#dedbd3 bold underline",
-            "deck.title": "#c8a978 bold",
-            "deck.badge": "#c8a978 bold",
-            "deck.meta": "#777777",
-            "dialog": "#dedbd3",
-            "dialog frame.label": "#c8a978 bold",
-            "button": "#9a9a9a",
-            "button.focused": "#dedbd3 bold underline",
-            "text-area": "#dedbd3",
+            "header": "#f4f1ff",
+            "brand": "#b794ff bold",
+            "provider": "#65e6ff bold",
+            "muted": "#777486",
+            "phase": "#9b96aa",
+            "phase.active": "#ffc76a bold",
+            "phase.ok": "#71e49b bold",
+            "footer": "#706c7c",
+            "footer.key": "#d9d4e7 bold",
+            "section": "#b794ff bold",
+            "input-label": "#9993a8",
+            "divider": "#302b3c",
+            "conversation": "#e8e4f0",
+            "side": "#aaa4b8",
+            "composer": "#f4f1ff",
+            "prompt": "#b794ff bold",
+            "command-menu": "#d5d0df",
+            "command.selected": "#65e6ff bold reverse",
+            "command.meta": "#7c768b",
+            "deck": "#d5d0df",
+            "deck.selected": "#65e6ff bold reverse",
+            "deck.title": "#b794ff bold",
+            "deck.badge": "#71e49b bold",
+            "deck.meta": "#7c768b",
+            "dialog": "#eeeaf6",
+            "dialog frame.label": "#b794ff bold",
+            "button": "#a9a3b7",
+            "button.focused": "#65e6ff bold reverse",
+            "text-area": "#eeeaf6",
         })
 
     def _terminal_width(self) -> int:
@@ -453,45 +461,58 @@ class NexusTUIApplication:
             return ""
         return f"{max(0.0, time.monotonic() - self.state.started_at):.1f}s"
 
+    def _clock_text(self) -> str:
+        return datetime.now().astimezone().strftime("%H:%M:%S")
+
     def _header_text(self):
         width = self._terminal_width()
-        connection = "ON" if self.registry.connected(self.state.provider) else "OFF"
+        connection = "ONLINE" if self.registry.connected(self.state.provider) else "OFFLINE"
         model = self.state.model
         if width < 92 and len(model) > 24:
             model = model[:21] + "…"
+        mode = "RECOVERY" if self.fallback_mode else "CONTROL"
         if width < 66:
             return FormattedText([
-                ("class:brand", f" {self._spinner()} NEXUS {__version__}"),
+                ("class:brand", " ◈ NEXUS "),
+                ("class:header", __version__),
                 ("class:muted", "  "),
                 ("class:provider", self.state.provider),
-                ("class:muted", f"  {connection} "),
+                ("class:muted", f"  {self._clock_text()} "),
             ])
         return FormattedText([
-            ("class:brand", f" {self._spinner()} NEXUS {__version__}"),
-            ("class:muted", "  │  "),
+            ("class:brand", " ◈ NEXUS FORGE "),
+            ("class:muted", f"{mode}  ·  "),
             ("class:header", self.workspace.name),
-            ("class:muted", "  │  "),
+            ("class:muted", "  ·  "),
             ("class:provider", f"{self.state.provider}/{model}"),
-            ("class:muted", f"  │  {connection} "),
+            ("class:muted", f"  ·  {connection}  ·  {self._clock_text()} "),
         ])
 
     def _phase_text(self):
         phase = self.state.phase.upper()
         style = "class:phase.active" if self.state.busy else "class:phase.ok"
         elapsed = self._elapsed()
-        pieces = [(style, f"  {self._spinner()} {phase}")]
+        narrative = {
+            "READY": "Ready for instruction",
+            "QUEUED": "Contracting the request",
+            "CONTACTING PROVIDER": "Opening the reasoning route",
+            "STREAMING": "Composing the response",
+            "PROVIDER FAILED": "Recovery options available",
+        }.get(phase, phase.replace("_", " ").title())
+        pieces = [(style, f"  {self._spinner()} {narrative}")]
         if elapsed:
             pieces.extend([("class:phase", f"  ·  {elapsed}")])
         pieces.extend([
-            ("class:phase", f"  ·  mode {self.state.mode}"),
-            ("class:phase", "  ·  Enter sends immediately"),
+            ("class:phase", f"  ·  {self.state.mode.upper()} CONTROL"),
+            ("class:phase", "  ·  Enter sends"),
         ])
         return FormattedText(pieces)
 
     def _composer_label_text(self):
+        label = " STEER MISSION " if self.state.busy else " COMMAND DECK "
         return FormattedText([
-            ("class:section", " INPUT "),
-            ("class:muted", "  Enter send  ·  long text wraps  ·  / commands"),
+            ("class:section", label),
+            ("class:muted", "  Ask naturally  ·  / commands  ·  long text wraps"),
         ])
 
     def _footer_text(self):
@@ -501,7 +522,7 @@ class NexusTUIApplication:
                 ("class:footer", " commands  "),
                 ("class:footer.key", "↑↓"),
                 ("class:footer", " select  "),
-                ("class:footer.key", "→/Enter"),
+                ("class:footer.key", "Enter"),
                 ("class:footer", " confirm  "),
                 ("class:footer.key", "Ctrl+C"),
                 ("class:footer", " exit "),
@@ -514,10 +535,11 @@ class NexusTUIApplication:
             ("class:footer", " select   "),
             ("class:footer.key", "←"),
             ("class:footer", " back   "),
-            ("class:footer.key", "→/Enter"),
+            ("class:footer.key", "Enter"),
             ("class:footer", " confirm   "),
             ("class:footer.key", "PgUp/PgDn"),
-            ("class:footer", " scroll "),
+            ("class:footer", " scroll   "),
+            ("class:footer", self._clock_text()),
         ])
 
     def _command_menu_open(self) -> bool:
@@ -632,14 +654,84 @@ class NexusTUIApplication:
     def _set_textarea(widget: TextArea, text: str) -> None:
         widget.buffer.set_document(Document(text, cursor_position=len(text)), bypass_readonly=True)
 
-    def _card_lines(self, entry: TimelineEntry, width: int) -> list[str]:
-        role = {"user": "Request", "assistant": "NEXUS", "system": "System", "tool": "Tool"}.get(entry.role, entry.role.title())
-        status = f" · {entry.status}" if entry.status else ""
-        title = f"╭─ {role}{status} · {entry.created_at}"
-        content_width = max(20, width - 4)
-        lines = [title[:width]]
+    def _recent_session_lines(self) -> list[str]:
+        rows: list[str] = []
+        try:
+            for session in self.sessions.list():
+                if session.id == self.session.id:
+                    continue
+                title = (session.task or "Untitled mission").strip().replace("\n", " ")
+                rows.append(f"  ◇ {title[:42]:<42}  {session.status.upper()}")
+                if len(rows) == 3:
+                    break
+        except Exception:
+            return []
+        return rows
+
+    def _home_lines(self, width: int) -> list[str]:
+        compact = width < 64
+        sticker = [
+            "             ◢╲",
+            "        ◢━━━╱  ╲━━━◣",
+            "        ┃   ◈  ◈   ┃",
+            "        ┃     ◆     ┃",
+            "        ◥━━╲____╱━━◤",
+            "             ╲╱",
+        ]
+        if compact:
+            sticker = ["       ◢╲", "   ◢━━╱  ╲━━◣", "   ┃  ◈  ◆  ┃", "   ◥━━╲__╱━━◤"]
+        lines = ["", *sticker, "", "  NEXUS IS READY", "  Mission control for engineering work.", ""]
+        lines.extend([
+            f"  ROUTE       {self.state.provider}/{self.state.model}",
+            f"  WORKSPACE   {self.workspace}",
+            f"  CONTROL     {self.state.mode.upper()}",
+            "",
+            "  START A MISSION",
+            "  › Build or refactor a feature",
+            "  › Inspect architecture and risks",
+            "  › Debug a failure and prove the fix",
+            "",
+            "  /run TASK   governed engineering loop",
+            "  /provider   connect or switch engines",
+            "  /help       search every command",
+        ])
+        recent = self._recent_session_lines()
+        if recent:
+            lines.extend(["", "  RECENT MISSIONS", *recent])
+        if self.fallback_mode:
+            lines.extend([
+                "",
+                "  RECOVERY SURFACE ACTIVE",
+                "  Native state was preserved. You can continue here while the native surface is repaired.",
+            ])
+        return [line[:width] for line in lines]
+
+    def _timeline_lines(self, entry: TimelineEntry, width: int) -> list[str]:
+        content_width = max(20, width - 5)
+        time_label = entry.created_at
+        status = entry.status.upper() if entry.status else "READY"
+        role = entry.role.lower()
+        if role == "user":
+            lines = [f"›  {entry.text.strip()}", f"   REQUEST · {status} · {time_label}"]
+            return [line[:width] for line in lines]
+
+        glyph = "●"
+        title = "NEXUS"
+        if role == "system":
+            glyph, title = "◆", "SYSTEM"
+        elif role == "tool":
+            glyph, title = "●", "TOOL"
+        elif status in {"FAILED", "ERROR"}:
+            glyph, title = "×", "RECOVERY"
+        elif status in {"DONE", "COMPLETE", "VERIFIED"}:
+            glyph = "✓"
+        elif status in {"THINKING", "STREAMING", "RUNNING"}:
+            glyph = self._spinner()
+
+        heading = f"{glyph}  {title} · {status} · {time_label}"
+        lines = [heading]
         paragraphs = entry.text.splitlines() or [""]
-        for paragraph in paragraphs:
+        for paragraph_index, paragraph in enumerate(paragraphs):
             wrapped = textwrap.wrap(
                 paragraph,
                 width=content_width,
@@ -648,16 +740,20 @@ class NexusTUIApplication:
                 break_long_words=True,
                 break_on_hyphens=False,
             ) or [""]
-            lines.extend(f"│ {line}" for line in wrapped)
-        lines.append("╰─")
-        return lines
+            for line_index, line in enumerate(wrapped):
+                connector = "└" if paragraph_index == len(paragraphs) - 1 and line_index == len(wrapped) - 1 else "│"
+                lines.append(f"   {connector} {line}")
+        return [line[:width] for line in lines]
 
     def _render_timeline(self) -> None:
         width = max(32, self._terminal_width() - 2)
-        lines: list[str] = []
-        for entry in self.timeline:
-            lines.extend(self._card_lines(entry, width))
-            lines.append("")
+        if not self.timeline:
+            lines = self._home_lines(width)
+        else:
+            lines = []
+            for entry in self.timeline:
+                lines.extend(self._timeline_lines(entry, width))
+                lines.append("")
         text = "\n".join(lines)
         self._set_textarea(self.conversation, text)
         self.conversation.buffer.cursor_position = len(self.conversation.text)
@@ -1382,5 +1478,5 @@ class NexusTUIApplication:
         self.app.run()
 
 
-def run_tui(workspace: Path | None = None) -> None:
-    NexusTUIApplication(workspace).run()
+def run_tui(workspace: Path | None = None, *, startup_notice: str | None = None) -> None:
+    NexusTUIApplication(workspace, startup_notice=startup_notice).run()

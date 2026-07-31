@@ -226,6 +226,13 @@ var fallbackCommands = []Command{
 	{Name: "/agents", Description: "Inspect specialist agents", Category: "workspace"},
 	{Name: "/brain", Description: "Inspect the cognitive core, loop, gates, and recovery policy", Category: "workspace"},
 	{Name: "/memory", Description: "Inspect persistent memory records", Category: "workspace"},
+	{Name: "/mission", Description: "Open the canonical mission control summary", Category: "mission"},
+	{Name: "/evidence", Description: "Inspect evidence and verification records for the active mission", Category: "mission"},
+	{Name: "/changes", Description: "Inspect workspace-changing tool activity for the active mission", Category: "mission"},
+	{Name: "/team", Description: "Inspect specialist assignments and workflow ownership", Category: "mission"},
+	{Name: "/world", Description: "Inspect observed facts, unknowns, constraints, and risks", Category: "mission"},
+	{Name: "/skills", Description: "Inspect installed NEXUS skills", Category: "skills"},
+	{Name: "/skill", Description: "Run an installed skill through the permission system", TakesArgument: true, ArgumentHint: "SKILL", Category: "skills"},
 	{Name: "/sessions", Description: "Browse recent sessions", Category: "session"},
 	{Name: "/resume", Description: "Resume a saved session", Category: "session"},
 	{Name: "/fork", Description: "Fork a saved session into a new branch", Category: "session"},
@@ -280,6 +287,15 @@ type Model struct {
 	MissionFocusID     string
 	MissionFocus       string
 	MissionRevision    int
+	MissionScale       string
+	MissionRisk        string
+	MissionSurface     string
+	MissionApproval    string
+	MissionStrategy    string
+	MissionWorkCount   int
+	MissionEvidence    int
+	MissionBlockers    int
+	MissionTeamCount   int
 	ProviderHealth     string
 	Phase              string
 	Agent              string
@@ -301,6 +317,8 @@ type Model struct {
 	BootUntil          time.Time
 	BootSteps          []BootStep
 	PhaseChanged       time.Time
+	LastCoreEvent      time.Time
+	BusySince          time.Time
 	LastError          string
 	LastFailure        *FailureInfo
 	LastSubmit         SubmissionInfo
@@ -358,6 +376,7 @@ func NewModel(workspace, provider, providerModel string, commandSpecs []protocol
 		Started:        now,
 		BootUntil:      now.Add(4200 * time.Millisecond),
 		PhaseChanged:   now,
+		LastCoreEvent:  now,
 		Commands:       commands,
 		Messages:       nil,
 	}
@@ -698,6 +717,17 @@ func numericInt(value any) int {
 }
 
 func (m *Model) ApplyEvent(event protocol.Event) {
+	now := localNow()
+	wasBusy := m.Busy
+	m.LastCoreEvent = now
+	defer func() {
+		if m.Busy && (!wasBusy || m.BusySince.IsZero()) {
+			m.BusySince = now
+		}
+		if !m.Busy {
+			m.BusySince = time.Time{}
+		}
+	}()
 	data := event.Data
 	switch event.Type {
 	case "mission.state":
@@ -726,11 +756,37 @@ func (m *Model) ApplyEvent(event protocol.Event) {
 		if agent := stringValue(data["agent"]); agent != "" {
 			m.Agent = agent
 		}
+		if permission := stringValue(data["permissionMode"]); permission != "" {
+			m.Permission = permission
+		}
 		m.ProviderHealth = stringValue(data["providerHealth"])
 		m.MissionFocusID = stringValue(data["focusId"])
 		m.MissionFocus = stringValue(data["focus"])
 		m.MissionProgress = numericInt(data["progressPercent"])
 		m.MissionRevision = numericInt(data["revision"])
+		if scope, ok := data["scopeAssessment"].(map[string]any); ok {
+			m.MissionScale = stringValue(scope["scale"])
+			m.MissionRisk = stringValue(scope["risk"])
+			m.MissionSurface = stringValue(scope["changeSurface"])
+		}
+		if approval, ok := data["missionApproval"].(map[string]any); ok {
+			m.MissionApproval = stringValue(approval["status"])
+		}
+		if strategy, ok := data["strategy"].(map[string]any); ok {
+			m.MissionStrategy = stringValue(strategy["mode"])
+		}
+		if workflow, ok := data["workflow"].(map[string]any); ok {
+			if nodes, ok := workflow["nodes"].([]any); ok {
+				m.MissionWorkCount = len(nodes)
+			}
+		}
+		m.MissionEvidence = numericInt(data["evidenceCount"])
+		m.MissionBlockers = numericInt(data["blockerCount"])
+		if team, ok := data["team"].(map[string]any); ok {
+			if assignments, ok := team["assignments"].(map[string]any); ok {
+				m.MissionTeamCount = len(assignments)
+			}
+		}
 	case "phase.changed":
 		if phase, ok := data["phase"].(string); ok {
 			m.SetPhase(phase)
@@ -889,6 +945,64 @@ func (m *Model) ApplyEvent(event protocol.Event) {
 	case "tool.started":
 		m.SetPhase("TOOL")
 		m.AddActivity("TOOL", stringValue(data["name"]), "RUNNING", stringValue(data["summary"]), event.TaskID)
+	case "mission.scope.assessed":
+		m.MissionScale = stringValue(data["scale"])
+		m.MissionRisk = stringValue(data["risk"])
+		m.MissionSurface = stringValue(data["changeSurface"])
+		m.AddActivity("SCOPE", strings.ToUpper(m.MissionScale), "ASSESSED", m.MissionSurface+" · "+m.MissionRisk+" risk", event.TaskID)
+	case "mission.approval.requested":
+		approvalID := stringValue(data["approvalId"])
+		scale := strings.ToUpper(stringValue(data["scale"]))
+		risk := strings.ToUpper(stringValue(data["risk"]))
+		surface := stringValue(data["changeSurface"])
+		summary := stringValue(data["summary"])
+		reasons := make([]string, 0)
+		if values, ok := data["reasons"].([]any); ok {
+			for _, value := range values {
+				if text := strings.TrimSpace(fmt.Sprint(value)); text != "" {
+					reasons = append(reasons, "• "+text)
+				}
+			}
+		}
+		question := "OUTCOME\n" + summary + "\n\nCHANGE SURFACE  " + surface + "\nRISK  " + risk
+		if len(reasons) > 0 {
+			question += "\n\nWHY THIS CHECKPOINT\n" + strings.Join(reasons, "\n")
+		}
+		items := []OverlayItem{
+			{ID: "approve", Label: "Approve mission", Description: "Begin under current controls", Meta: "ONE MISSION"},
+		}
+		if strictAvailable, _ := data["strictAvailable"].(bool); strictAvailable {
+			items = append(items, OverlayItem{ID: "approve_strict", Label: "Approve with strict controls", Description: "Ask before each risky action", Meta: "MAX CONTROL"})
+		}
+		items = append(items, OverlayItem{ID: "deny", Label: "Deny and revise", Description: "Cancel before execution", Meta: "SAFE"})
+		m.OpenDeck("MISSION CHECKPOINT // "+scale, "Enter decide · Esc keeps mission paused", "respond_mission_approval", items, false)
+		m.Overlay.Value = approvalID
+		m.Overlay.Question = question
+		m.MissionScale = strings.ToLower(scale)
+		m.MissionRisk = strings.ToLower(risk)
+		m.MissionSurface = surface
+		m.MissionApproval = "pending"
+		m.MissionStatus = "waiting"
+		m.Busy = true
+		if m.MissionID == "" {
+			m.MissionID = event.TaskID
+		}
+		if m.TaskID == "" {
+			m.TaskID = event.TaskID
+		}
+		m.SetPhase("MISSION APPROVAL")
+		m.AddActivity("CONTROL", "Large mission checkpoint", "WAITING", scale+" · "+risk+" risk", event.TaskID)
+	case "mission.approval.resolved":
+		decision := stringValue(data["decision"])
+		if accepted, _ := data["accepted"].(bool); accepted {
+			m.MissionApproval = "approved"
+		} else {
+			m.MissionApproval = "denied"
+		}
+		if mode := stringValue(data["permissionMode"]); mode != "" {
+			m.Permission = mode
+		}
+		m.AddActivity("CONTROL", "Mission checkpoint", strings.ToUpper(decision), stringValue(data["risk"]), event.TaskID)
 	case "permission.requested":
 		approvalID := stringValue(data["approvalId"])
 		tool := stringValue(data["tool"])

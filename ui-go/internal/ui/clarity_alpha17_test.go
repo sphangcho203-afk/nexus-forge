@@ -24,7 +24,7 @@ func TestAlpha17ProviderFailureIsConciseAndInline(t *testing.T) {
 		t.Fatalf("failure unexpectedly opened overlay: %#v", model.Overlay)
 	}
 	output := stripANSI(Render(model, 84, 32, 0))
-	for _, expected := range []string{"Request", "NEXUS", "Gemini rejected", "/credentials", "/provider", "/retry", "/help"} {
+	for _, expected := range []string{"REQUEST", "NEXUS", "Gemini rejected", "/credentials", "/provider", "/retry", "/help"} {
 		if !strings.Contains(output, expected) {
 			t.Fatalf("missing %q:\n%s", expected, output)
 		}

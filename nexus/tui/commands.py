@@ -75,6 +75,13 @@ _COMMAND_SPECS: tuple[CommandSpec, ...] = (
     CommandSpec("/agents", "Inspect specialist agents", category="workspace"),
     CommandSpec("/brain", "Inspect the cognitive core, loop, gates, and recovery policy", category="workspace"),
     CommandSpec("/memory", "Inspect persistent memory records", category="workspace"),
+    CommandSpec("/mission", "Open the canonical mission control summary", category="mission"),
+    CommandSpec("/evidence", "Inspect evidence and verification records for the active mission", category="mission"),
+    CommandSpec("/changes", "Inspect workspace-changing tool activity for the active mission", category="mission"),
+    CommandSpec("/team", "Inspect specialist assignments and workflow ownership", category="mission"),
+    CommandSpec("/world", "Inspect observed facts, unknowns, constraints, and risks", category="mission"),
+    CommandSpec("/skills", "Inspect installed NEXUS skills", category="skills"),
+    CommandSpec("/skill", "Run an installed skill through the permission system", True, "SKILL", category="skills"),
     # Session and diagnostics
     CommandSpec("/sessions", "Browse recent sessions", category="session"),
     CommandSpec("/resume", "Resume a saved session", category="session"),

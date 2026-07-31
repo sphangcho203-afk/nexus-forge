@@ -44,7 +44,7 @@ class MockProvider(BaseProvider):
         last = messages[-1].content if messages else ""
         combined = "\n".join(message.content for message in messages)
 
-        if "NEXUS_AGENT_PROTOCOL" in combined or "NEXUS_COGNITIVE_PROTOCOL" in combined:
+        if "NEXUS_AGENT_PROTOCOL" in combined or "NEXUS_COGNITIVE_PROTOCOL" in combined or "NEXUS_COGNITIVE_KERNEL" in combined:
             context = self._json_payload(last)
             results = self._tool_results(context)
             successful = [item for item in results if item.get("ok") is True]
@@ -103,7 +103,7 @@ class MockProvider(BaseProvider):
                         "id": "W01",
                         "title": "Inspect workspace",
                         "objective": "Collect observed repository evidence",
-                        "owner": "repository-explorer",
+                        "owner": "explorer",
                         "dependencies": [],
                         "done_when": ["A registered read tool returns workspace evidence"],
                     },

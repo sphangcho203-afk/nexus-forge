@@ -99,7 +99,7 @@ func TestAlpha19MobileRendererUsesCompactRawConversation(t *testing.T) {
 			t.Fatalf("mobile output missing %q:\n%s", expected, output)
 		}
 	}
-	for _, forbidden := range []string{"CONVERSATION", "COMMAND DECK", "┃"} {
+	for _, forbidden := range []string{"CONVERSATION", "┃", "╭─", "╰─"} {
 		if strings.Contains(output, forbidden) {
 			t.Fatalf("mobile output kept desktop chrome %q:\n%s", forbidden, output)
 		}

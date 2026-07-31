@@ -132,11 +132,11 @@ func Render(m *Model, width, height int, frame int) string {
 		if index == cursorLine {
 			prefix = p.brand + "» " + reset
 		}
-		line := p.border + "┃" + reset + p.input + prefix + content + reset
+		line := p.brand + "▸ " + reset + p.input + prefix + content + reset
 		writeLine(&out, line, width, p)
 	}
-	footer := fmt.Sprintf("%s└─%s %s/btw%s aside  %sEnter%s steer  %sTab%s queue  %sCtrl+C%s stop",
-		p.border, reset,
+	footer := fmt.Sprintf("%sCOMMAND DECK%s  %s/btw%s aside  %sEnter%s steer  %sTab%s queue  %sCtrl+C%s stop",
+		p.ghost+bold, reset,
 		p.brand, reset,
 		p.brand, reset,
 		p.brand, reset,
@@ -198,126 +198,127 @@ func renderTiny(m *Model, width, height, frame int, p palette) string {
 }
 
 func renderMobile(m *Model, width, height, frame int, p palette) string {
-	state := "READY"
-	stateStyle := p.success
-	if m.MissionStatus != "" && m.MissionStatus != "idle" {
-		state = strings.ToUpper(strings.ReplaceAll(m.MissionStatus, "_", " "))
-	}
-	if m.Busy {
-		stateStyle = p.warning
-	} else if strings.Contains(state, "FAILED") || m.LastFailure != nil {
-		stateStyle = p.failure
-	}
+	state, glyph, stateStyle := missionStateVisual(m, p)
 	project := filepath.Base(m.Workspace)
 	if m.GitBranch != "" {
 		project += "/" + m.GitBranch
 	}
-	missionLabel := "IDLE"
+	mission := "IDLE"
 	if m.MissionID != "" {
-		missionLabel = truncate(m.MissionID, max(8, width/3))
+		mission = truncate(m.MissionID, max(8, width/3))
 	}
-	providerHealth := strings.ToUpper(strings.ReplaceAll(m.ProviderHealth, "_", " "))
-	if providerHealth == "" {
-		providerHealth = "UNKNOWN"
-	}
+	providerHealth := strings.ToUpper(strings.ReplaceAll(defaultText(m.ProviderHealth, "unknown"), "_", " "))
+	progress := progressMeter(m.MissionProgress, clamp(width/5, 10, 18), p)
 	header := []string{
 		joinSides(
 			p.brand+bold+"◆ NEXUS // MISSION "+compactRelease(m.Version)+reset,
-			stateStyle+bold+state+reset,
+			stateStyle+bold+glyph+" "+state+reset+p.ghost+"  "+localNow().Format("15:04:05")+reset,
 			width,
 			p,
 		),
 		joinSides(
-			p.secondary+"MISSION"+reset+" "+p.primary+missionLabel+reset+
-				p.ghost+fmt.Sprintf(" · %d%%", m.MissionProgress)+reset,
-			p.secondary+"ACCESS"+reset+" "+p.warning+strings.ToUpper(m.Permission)+reset,
+			p.secondary+"MISSION "+reset+p.primary+mission+reset+p.ghost+"  "+project+reset,
+			p.secondary+"ACCESS "+reset+p.warning+strings.ToUpper(m.Permission)+reset,
 			width,
 			p,
 		),
 		joinSides(
-			p.secondary+"ENGINE"+reset+" "+p.info+truncate(m.ActiveRoute(), max(10, width/2-9))+reset,
-			p.secondary+"LINK"+reset+" "+p.primary+truncate(providerHealth, max(8, width/3))+reset,
+			p.secondary+"ENGINE "+reset+p.info+truncate(m.ActiveRoute(), max(10, width/2-8))+reset,
+			p.secondary+"LINK "+reset+providerHealthStyle(providerHealth, p)+providerHealth+reset,
+			width,
+			p,
+		),
+		joinSides(
+			p.secondary+"PROGRESS "+reset+progress+p.ghost+fmt.Sprintf(" %d%%", m.MissionProgress)+reset,
+			p.secondary+"STRATEGY "+reset+p.brand+strings.ToUpper(defaultText(m.MissionStrategy, "standard"))+reset,
+			width,
+			p,
+		),
+		truncateANSI(
+			p.secondary+fmt.Sprintf("WORK %d  ·  EVIDENCE %d  ·  BLOCKERS %d  ·  TEAM %d", m.MissionWorkCount, m.MissionEvidence, m.MissionBlockers, m.MissionTeamCount)+reset,
 			width,
 			p,
 		),
 		mobilePhaseRail(m, width, frame, p),
+		"",
 	}
 
 	notices := renderNotice(m, width, p)
 	panel := mobilePanelLines(m, width, height, frame, p)
 	conversation := mobileConversationLines(m, width, p)
 
-	composer, _ := renderComposer(m, max(4, width-3), p)
+	composer, _ := renderComposer(m, max(4, width-4), p)
 	input := ""
 	if len(composer) > 0 {
 		input = composer[len(composer)-1]
 	}
-	commandMode := "SEND"
-	controls := p.brand + "/provider" + reset + p.secondary + " engine  " + p.brand + "/btw" + reset + p.secondary + " aside  " + p.primary + "Enter" + reset + p.secondary + " send" + reset
+	mode := "SEND"
+	controls := p.primary + "Enter send" + reset + p.ghost + "  ·  / commands  ·  @ context" + reset
 	if m.Busy {
-		commandMode = "STEER"
-		controls = p.warning + spinnerGlyph(m, frame) + reset + p.secondary + " active  " + p.brand + "/btw" + reset + p.secondary + " aside  " + p.primary + "Enter steer  Tab queue" + reset
+		mode = "STEER"
+		controls = p.primary + "Enter steer" + reset + p.ghost + "  ·  Tab queue  ·  /btw aside  ·  Ctrl+C stop" + reset
 	}
 	footer := []string{
-		p.border + "╭─" + reset + " " + p.secondary + "COMMAND // " + commandMode + reset,
-		p.border + "│" + reset + " " + p.info + "› " + reset + p.input + input + reset,
-		p.border + "╰─" + reset + " " + controls,
-		p.ghost + "NEXUS may be wrong · review important changes" + reset,
+		"",
+		joinSides(p.brand+bold+"COMMAND DECK // "+mode+reset, p.ghost+inputModeLabel(m)+reset, width, p),
+		truncateANSI(p.brand+bold+"▸ "+reset+p.input+input+reset, width, p),
+		truncateANSI(controls, width, p),
+		p.ghost + "NEXUS may be wrong · review important changes · uncertainty is reported" + reset,
 	}
 
 	available := height - len(header) - len(notices) - len(footer)
 	if available < 1 {
 		available = 1
 	}
-	var execution []string
-	if len(panel) == 0 && m.Busy {
-		execution = mobileExecutionLines(m, width, frame, p)
-		if len(execution) > max(1, available/2) {
-			execution = execution[:max(1, available/2)]
+	var body []string
+	switch {
+	case len(panel) > 0:
+		body = append(body, p.ghost+"CONTROL SURFACE // READY · "+project+reset, "")
+		body = append(body, trimMobilePanel(panel, max(1, available-len(body)))...)
+	case len(conversation) > 0:
+		body = append(body, conversation...)
+		if m.Busy {
+			execution := mobileExecutionLines(m, width, frame, p)
+			room := available - len(body)
+			if room > 1 {
+				body = append(body, "")
+				room--
+				if len(execution) > room {
+					execution = execution[:room]
+				}
+				body = append(body, execution...)
+			}
 		}
-	}
-	if len(panel) > 0 {
-		panel = trimMobilePanel(panel, max(1, available-4))
+	case m.MissionID != "" || m.Busy:
+		body = mobileTaskFieldLines(m, width, available, p)
+	default:
+		body = mobileIdleLines(m, width, available, p)
 	}
 
-	bodyHeight := available - len(panel) - len(execution)
-	if bodyHeight < 1 {
-		bodyHeight = 1
+	if len(body) > available {
+		start := max(0, len(body)-available-m.Scroll)
+		end := min(len(body), start+available)
+		body = append([]string(nil), body[start:end]...)
 	}
-	if len(conversation) == 0 {
-		if m.MissionID != "" && m.Busy {
-			conversation = mobileTaskFieldLines(m, width, bodyHeight, p)
-		} else {
-			conversation = mobileIdleLines(m, width, bodyHeight, p)
+	if len(body) < available {
+		gap := available - len(body)
+		topPad := gap / 3
+		if !m.Busy && m.Overlay == nil {
+			topPad = gap / 2
 		}
-	}
-	start := max(0, len(conversation)-bodyHeight-m.Scroll)
-	end := min(len(conversation), start+bodyHeight)
-	body := append([]string(nil), conversation[start:end]...)
-	if m.Busy && m.MissionID == "" && len(body) < bodyHeight {
-		body = append(body, mobileTaskFieldLines(m, width, bodyHeight-len(body), p)...)
-	}
-	for len(body) < bodyHeight {
-		body = append(body, "")
+		centered := make([]string, 0, available)
+		centered = append(centered, make([]string, topPad)...)
+		centered = append(centered, body...)
+		centered = append(centered, make([]string, available-len(centered))...)
+		body = centered
 	}
 
 	lines := append([]string(nil), header...)
 	lines = append(lines, notices...)
 	lines = append(lines, body...)
-	lines = append(lines, execution...)
-	lines = append(lines, panel...)
 	lines = append(lines, footer...)
 	if len(lines) > height {
-		overflow := len(lines) - height
-		if overflow < len(body) {
-			body = body[overflow:]
-			lines = append([]string(nil), header...)
-			lines = append(lines, notices...)
-			lines = append(lines, body...)
-			lines = append(lines, execution...)
-			lines = append(lines, panel...)
-			lines = append(lines, footer...)
-		}
+		lines = lines[:height]
 	}
 	for len(lines) < height {
 		lines = append(lines, "")
@@ -331,12 +332,132 @@ func renderMobile(m *Model, width, height, frame int, p palette) string {
 	return out.String()
 }
 
+func missionStateVisual(m *Model, p palette) (string, string, string) {
+	status := strings.ToUpper(strings.ReplaceAll(defaultText(m.MissionStatus, "ready"), "_", " "))
+	if m.Busy {
+		return experienceLabel(m.Phase), "◆", p.warning
+	}
+	if m.LastFailure != nil || strings.Contains(status, "FAILED") {
+		return "RECOVERY READY", "×", p.failure
+	}
+	if status == "COMPLETED" || strings.EqualFold(m.Phase, "DONE") {
+		return "VERIFIED COMPLETE", "✓", p.success
+	}
+	if status == "WAITING" || status == "PAUSED" {
+		return "OPERATOR DECISION", "◇", p.warning
+	}
+	return "READY", "●", p.success
+}
+
+func providerHealthStyle(health string, p palette) string {
+	upper := strings.ToUpper(health)
+	switch {
+	case strings.Contains(upper, "ACTIVE"), strings.Contains(upper, "READY"), strings.Contains(upper, "ONLINE"):
+		return p.success
+	case strings.Contains(upper, "QUOTA"), strings.Contains(upper, "AUTH"), strings.Contains(upper, "DEGRADED"):
+		return p.warning
+	case strings.Contains(upper, "OFFLINE"), strings.Contains(upper, "FAILED"), strings.Contains(upper, "QUARANTINED"):
+		return p.failure
+	default:
+		return p.secondary
+	}
+}
+
+func experienceLabel(phase string) string {
+	upper := strings.ToUpper(strings.TrimSpace(phase))
+	switch {
+	case strings.Contains(upper, "APPROVAL"), strings.Contains(upper, "WAITING"):
+		return "AWAITING AUTHORIZATION"
+	case strings.Contains(upper, "ORIENT"), strings.Contains(upper, "CONTEXT"), strings.Contains(upper, "SENT"):
+		return "UNDERSTANDING MISSION"
+	case strings.Contains(upper, "PLAN"), strings.Contains(upper, "THINK"), strings.Contains(upper, "DECOMPOSE"), strings.Contains(upper, "DECIDE"):
+		return "DESIGNING EXECUTION"
+	case strings.Contains(upper, "ACT"), strings.Contains(upper, "TOOL"), strings.Contains(upper, "STEP"):
+		return "EXECUTING CONTROLLED WORK"
+	case strings.Contains(upper, "VERIFY"), strings.Contains(upper, "TEST"), strings.Contains(upper, "REVIEW"):
+		return "PROVING THE RESULT"
+	case strings.Contains(upper, "REFLECT"), strings.Contains(upper, "RECOVER"):
+		return "RECOVERING INTELLIGENTLY"
+	case strings.Contains(upper, "REPORT"), strings.Contains(upper, "DONE"):
+		return "PREPARING EVIDENCE REPORT"
+	default:
+		return "MISSION ACTIVE"
+	}
+}
+
+func progressMeter(percent, width int, p palette) string {
+	width = max(4, width)
+	percent = clamp(percent, 0, 100)
+	filled := (percent * width) / 100
+	if percent > 0 && filled == 0 {
+		filled = 1
+	}
+	return p.brand + strings.Repeat("━", filled) + reset + p.border + strings.Repeat("─", width-filled) + reset
+}
+
+func latestActivity(m *Model) (Activity, bool) {
+	for index := len(m.Activities) - 1; index >= 0; index-- {
+		activity := m.Activities[index]
+		if activity.TaskID == "" || m.TaskID == "" || activity.TaskID == m.TaskID {
+			return activity, true
+		}
+	}
+	return Activity{}, false
+}
+
+func liveNarrative(m *Model) string {
+	if activity, ok := latestActivity(m); ok {
+		label := strings.TrimSpace(activity.Label)
+		detail := strings.TrimSpace(activity.Detail)
+		if label != "" && detail != "" {
+			return label + " — " + detail
+		}
+		if detail != "" {
+			return detail
+		}
+		if label != "" {
+			return label
+		}
+	}
+	upper := strings.ToUpper(m.Phase)
+	switch {
+	case strings.Contains(upper, "ORIENT"), strings.Contains(upper, "SENT"):
+		return "Reading the request and establishing a safe execution route."
+	case strings.Contains(upper, "PLAN"), strings.Contains(upper, "THINK"):
+		return "Building the work graph, proof obligations, and recovery path."
+	case strings.Contains(upper, "ACT"), strings.Contains(upper, "TOOL"):
+		return "Executing the approved work while recording observable changes."
+	case strings.Contains(upper, "VERIFY"), strings.Contains(upper, "TEST"):
+		return "Checking the result against the mission contract and fresh evidence."
+	case strings.Contains(upper, "REFLECT"), strings.Contains(upper, "RECOVER"):
+		return "Reviewing the failure and selecting a materially different recovery."
+	case strings.Contains(upper, "REPORT"):
+		return "Compiling what changed, what passed, and what remains uncertain."
+	default:
+		return "Mission state is active and preserved."
+	}
+}
+
+func busyAge(m *Model) time.Duration {
+	if !m.Busy || m.BusySince.IsZero() {
+		return 0
+	}
+	return localNow().Sub(m.BusySince)
+}
+
+func defaultText(value, fallback string) string {
+	if strings.TrimSpace(value) == "" {
+		return fallback
+	}
+	return value
+}
+
 func mobilePhaseRail(m *Model, width, frame int, p palette) string {
 	stages := []string{"ORIENT", "PLAN", "ACT", "VERIFY", "REFLECT", "REPORT"}
 	active := activeStage(m.Phase)
 	parts := make([]string, 0, len(stages))
 	for index, stage := range stages {
-		glyph, style := "◇", p.ghost
+		glyph, style := "○", p.ghost
 		if index < active {
 			glyph, style = "✓", p.success
 		} else if index == active {
@@ -347,7 +468,7 @@ func mobilePhaseRail(m *Model, width, frame int, p palette) string {
 		}
 		parts = append(parts, style+glyph+" "+stage+reset)
 	}
-	return truncateANSI(strings.Join(parts, p.border+" ─ "+reset), width, p)
+	return truncateANSI(strings.Join(parts, "  "), width, p)
 }
 
 func trimMobilePanel(lines []string, limit int) []string {
@@ -369,165 +490,193 @@ func compactRelease(version string) string {
 	return version
 }
 
+func agentStickerLines(width int, frame int, p palette) []string {
+	pulse := "◆"
+	if frame%4 == 1 {
+		pulse = "◇"
+	}
+	rows := []string{
+		"          ◢╲",
+		"     ◢━━━╱  ╲━━━◣",
+		"     ┃   ◈  ◈   ┃",
+		"     ┃     " + pulse + "     ┃",
+		"     ◥━━╲____╱━━◤",
+		"          ╲╱",
+	}
+	if width < 60 {
+		rows = []string{
+			"       ◢╲",
+			"   ◢━━╱  ╲━━◣",
+			"   ┃  ◈  " + pulse + "  ┃",
+			"   ◥━━╲__╱━━◤",
+		}
+	}
+	for index, row := range rows {
+		style := p.brand + bold
+		if index == len(rows)-2 {
+			style = p.info + bold
+		}
+		rows[index] = centerANSI(style+row+reset, width)
+	}
+	return rows
+}
+
 func mobileIdleLines(m *Model, width, height int, p palette) []string {
 	project := filepath.Base(m.Workspace)
-	space := project
 	if m.GitBranch != "" {
-		space += "/" + m.GitBranch
+		project += "/" + m.GitBranch
 	}
-	lines := []string{
-		p.border + "╭─" + reset + " " + p.brand + bold + "SYSTEM MAP // READY" + reset,
-		p.border + "│" + reset + " " + p.success + "◆" + reset + " " + p.secondary + "REPOSITORY" + reset + "      " + p.primary + truncate(fmt.Sprintf("%s · %d files", space, m.FileCount), max(8, width-23)) + reset,
-		p.border + "│" + reset + " " + p.info + "◇" + reset + " " + p.secondary + "ENGINE" + reset + "          " + p.primary + truncate(m.ActiveRoute(), max(8, width-23)) + reset,
-		p.border + "│" + reset + " " + p.warning + "◇" + reset + " " + p.secondary + "CHANGE CONTROL" + reset + "  " + p.primary + strings.ToUpper(m.Permission) + " · ASK BEFORE SENSITIVE ACTIONS" + reset,
-		p.border + "├─" + reset + " " + p.secondary + "EXECUTION CONTRACT" + reset,
-		p.border + "│" + reset + " " + p.ghost + "01 CONTEXT → 02 PLAN → 03 ACT → 04 VERIFY → 05 REPORT" + reset,
-		p.border + "├─" + reset + " " + p.secondary + "COMMAND CHANNELS" + reset,
-		p.border + "│" + reset + " " + p.info + "/provider" + reset + p.secondary + "  authorize an account, local model, or API" + reset,
-		p.border + "│" + reset + " " + p.info + "/run" + reset + p.secondary + "       execute controlled repository work" + reset,
-		p.border + "│" + reset + " " + p.info + "/btw" + reset + p.secondary + "       ask without interrupting active work" + reset,
-		p.border + "├─" + reset + " " + p.secondary + "ACCOUNT BOUNDARY" + reset,
-		p.border + "│" + reset + " " + p.brand + "◆" + reset + " " + p.primary + "Codex / Claude" + reset + p.secondary + "  official CLI owns browser session" + reset,
-		p.border + "│" + reset + " " + p.info + "◇" + reset + " " + p.primary + "Local / API" + reset + p.secondary + "     explicit device configuration" + reset,
-		p.border + "├─" + reset + " " + p.secondary + "REPOSITORY CONTROL" + reset,
-		p.border + "│" + reset + " " + p.warning + "◇ WRITE" + reset + p.primary + "       sensitive changes require approval" + reset,
-		p.border + "│" + reset + " " + p.warning + "◇ GRANTS" + reset + p.primary + "      repository + tool scoped" + reset,
-		p.border + "│" + reset + " " + p.success + "◇ CHECKPOINT" + reset + p.primary + "  atomic recovery ledger ready" + reset,
-		p.border + "├─" + reset + " " + p.secondary + "SESSION SYSTEMS" + reset,
-		p.border + "│" + reset + " " + p.info + "◇ MEMORY" + reset + p.primary + "      local session ledger" + reset,
-		p.border + "│" + reset + " " + p.info + "◇ CAPABILITY" + reset + p.primary + fmt.Sprintf("  %d tools · %d agents", m.ToolCount, m.AgentCount) + reset,
-		p.border + "│" + reset + " " + p.success + "◇ PRIVACY" + reset + p.primary + "     no copied provider account secrets" + reset,
-		p.border + "├─" + reset + " " + p.secondary + "INPUT ARCHITECTURE" + reset,
-		p.border + "│" + reset + " " + p.info + "/" + reset + p.primary + " commands  " + p.info + "@" + reset + p.primary + " files  " + p.info + "!" + reset + p.primary + " approved shell" + reset,
-		p.border + "│" + reset + " " + p.primary + "Enter send · Enter steer · Tab queue · Ctrl+C stop" + reset,
-	}
-	remaining := max(0, height-len(lines)-1)
-	if remaining > 0 {
-		nodes := []struct {
-			label  string
-			status string
-		}{
-			{"CONTEXT INDEX", "MOUNTED"},
-			{"PROVIDER BROKER", "AWAITING ROUTE"},
-			{"PERMISSION GATE", "ARMED"},
-			{"EVENT LEDGER", "READY"},
-			{"REPORT CHANNEL", "STANDBY"},
-		}
-		positions := map[int]struct {
-			label  string
-			status string
-		}{}
-		for index, node := range nodes {
-			position := ((index + 1) * remaining) / (len(nodes) + 1)
-			positions[position] = node
-		}
-		for slot := 0; slot < remaining; slot++ {
-			if slot == 0 {
-				lines = append(lines, p.border+"├─"+reset+" "+p.secondary+"COMMAND BUS // LOCAL"+reset)
-				continue
-			}
-			if node, ok := positions[slot]; ok {
-				lines = append(lines, truncateANSI(
-					p.border+"│"+reset+"   "+p.brand+"◆"+reset+" "+p.secondary+padRight(node.label, 18)+reset+
-						p.success+node.status+reset,
-					width,
-					p,
-				))
-				continue
-			}
-			lines = append(lines, p.border+"│"+reset+p.ghost+"   ┊"+reset)
-		}
-	}
-	if height > 0 {
-		lines = append(lines, p.border+"╰─"+reset+" "+p.brand+bold+"READY FOR INSTRUCTION"+reset)
-	}
+	lines := []string{""}
+	lines = append(lines, agentStickerLines(width, int(localNow().UnixNano()/int64(350*time.Millisecond)), p)...)
+	lines = append(lines,
+		"",
+		centerANSI(p.primary+bold+"WELCOME BACK, OPERATOR"+reset, width),
+		centerANSI(p.secondary+"NEXUS is awake. Describe the outcome; the system will build the path."+reset, width),
+		"",
+		p.brand+bold+"MISSION HOME"+reset+p.ghost+"  ·  no active task"+reset,
+		p.info+"ROUTE"+reset+"       "+p.primary+truncate(m.ActiveRoute(), max(8, width-14))+reset,
+		p.info+"WORKSPACE"+reset+"   "+p.primary+truncate(project, max(8, width-14))+reset,
+		p.info+"CONTROL"+reset+"     "+p.warning+strings.ToUpper(m.Permission)+reset+p.ghost+" · risky actions ask first"+reset,
+		p.info+"MEMORY"+reset+"      "+p.success+"sessions · checkpoints · recovery ready"+reset,
+		"",
+		p.primary+bold+"START A MISSION"+reset,
+		p.brand+"› "+reset+p.primary+"Build or refactor a feature"+reset+p.ghost+"  — files, tests, evidence"+reset,
+		p.brand+"› "+reset+p.primary+"Inspect architecture and risks"+reset+p.ghost+"  — read-only by default"+reset,
+		p.brand+"› "+reset+p.primary+"Debug a failure and prove the fix"+reset+p.ghost+"  — recovery-aware"+reset,
+		"",
+		p.info+"/run TASK"+reset+p.secondary+" governed engineering loop   "+p.info+"/provider"+reset+p.secondary+" engines"+reset,
+		p.info+"/mission"+reset+p.secondary+" state and proof             "+p.info+"/help"+reset+p.secondary+" every command"+reset,
+	)
 	if len(lines) > height {
-		lines = lines[:height]
+		return lines[:height]
+	}
+	for len(lines) < height {
+		lines = append(lines, "")
 	}
 	return lines
 }
 
 func mobileConversationLines(m *Model, width int, p palette) []string {
 	var lines []string
-	for _, message := range m.Messages {
-		label, roleStyle, icon := "SYSTEM", p.secondary, "◇"
-		switch message.Role {
-		case "YOU":
-			label, roleStyle, icon = "REQUEST", p.warning, "›"
-		case "NEXUS":
-			label, roleStyle, icon = "NEXUS", p.brand, "◆"
-		case "ERROR":
-			label, roleStyle, icon = "ISSUE", p.failure, "×"
-		case "SYSTEM":
-			label, roleStyle, icon = "SYSTEM", p.info, "◇"
+	for messageIndex, message := range m.Messages {
+		status := strings.ToUpper(defaultText(message.Status, "READY"))
+		right := message.Time.Format("15:04:05")
+		if message.Role == "NEXUS" && m.Busy && messageIndex == len(m.Messages)-1 {
+			right = busyDurationLabel(m)
 		}
-		status := "READY"
-		if message.Status != "" {
-			status = strings.ToUpper(message.Status)
-		}
-		lines = append(lines, p.border+"╭─"+reset+" "+roleStyle+bold+icon+" "+label+reset+p.ghost+" // "+status+reset)
 		body := strings.TrimSpace(message.Text)
 		if body == "" && message.Role == "NEXUS" {
-			switch strings.ToUpper(message.Status) {
+			switch status {
 			case "CANCELLED", "REVISED":
-				body = "Superseded by newer instruction."
+				body = "Superseded by newer instruction. Mission history was preserved."
 			case "FAILED":
-				body = "Execution stopped. Review the recovery actions below."
+				body = "Execution stopped safely. Recovery choices are available below."
 			default:
-				body = ""
+				body = liveNarrative(m)
 			}
 		}
-		for _, line := range WrapText(body, max(8, width-4)) {
-			lines = append(lines, p.border+"│"+reset+" "+p.primary+line+reset)
+
+		switch message.Role {
+		case "YOU":
+			lines = append(lines, joinSides(p.warning+bold+"› REQUEST // "+status+reset, p.ghost+right+reset, width, p))
+			for _, wrapped := range WrapText(body, max(8, width-3)) {
+				lines = append(lines, p.primary+"  "+wrapped+reset)
+			}
+		case "NEXUS":
+			glyph, style := "●", p.brand
+			if status == "DONE" || status == "VERIFIED" || status == "COMPLETE" {
+				glyph, style = "✓", p.success
+			} else if status == "FAILED" {
+				glyph, style = "×", p.failure
+			} else if m.Busy && messageIndex == len(m.Messages)-1 {
+				glyph = "◌"
+			}
+			lines = append(lines, joinSides(style+bold+glyph+" NEXUS // "+status+reset, p.ghost+right+reset, width, p))
+			wrapped := WrapText(body, max(8, width-5))
+			for index, line := range wrapped {
+				connector := "│"
+				if index == len(wrapped)-1 {
+					connector = "└"
+				}
+				lines = append(lines, p.ghost+"  "+connector+" "+reset+p.primary+line+reset)
+			}
+			if !m.Busy && (status == "DONE" || status == "VERIFIED" || status == "COMPLETE") && body != "" {
+				lines = append(lines, p.success+"  ✓ Evidence-backed response recorded in mission history"+reset)
+			}
+		case "ERROR":
+			lines = append(lines, joinSides(p.failure+bold+"× RECOVERY // "+status+reset, p.ghost+right+reset, width, p))
+			for _, wrapped := range WrapText(body, max(8, width-5)) {
+				lines = append(lines, p.failure+"  └ "+reset+p.primary+wrapped+reset)
+			}
+		case "SYSTEM":
+			lines = append(lines, joinSides(p.info+bold+"◆ SYSTEM // "+status+reset, p.ghost+right+reset, width, p))
+			for _, wrapped := range WrapText(body, max(8, width-5)) {
+				lines = append(lines, p.ghost+"  └ "+reset+p.secondary+wrapped+reset)
+			}
 		}
-		if message.Role == "ERROR" || message.Status == "FAILED" {
+
+		if message.Role == "NEXUS" && m.Busy && messageIndex == len(m.Messages)-1 && busyAge(m) >= 20*time.Second {
+			lines = append(lines, p.warning+"  ◌ Taking longer than usual"+reset+p.ghost+" · state preserved · Ctrl+C stops safely"+reset)
+		}
+		if message.Role == "ERROR" || status == "FAILED" {
+			lines = append(lines, p.failure+bold+"  RECOVERY PATH"+reset)
 			for _, action := range failureActions(message.Category) {
-				lines = append(lines, p.border+"│"+reset+" "+p.brand+action.command+reset+p.secondary+"  "+action.description+reset)
+				lines = append(lines, p.brand+"  › "+action.command+reset+p.secondary+"  "+action.description+reset)
 			}
+			lines = append(lines, p.ghost+"  › /help  all commands and examples"+reset)
 		}
-		lines = append(lines, p.border+"╰─"+reset)
+		lines = append(lines, "")
 	}
 	return lines
+}
+
+func busyDurationLabel(m *Model) string {
+	age := busyAge(m)
+	if age <= 0 {
+		return "LIVE"
+	}
+	if age < time.Minute {
+		return fmt.Sprintf("LIVE %02ds", int(age.Seconds()))
+	}
+	return fmt.Sprintf("LIVE %dm%02ds", int(age.Minutes()), int(age.Seconds())%60)
 }
 
 func mobileTaskFieldLines(m *Model, width, height int, p palette) []string {
 	if height <= 0 {
 		return nil
 	}
-	task := taskLabel(m)
 	focus := strings.TrimSpace(m.MissionFocus)
 	if focus == "" {
 		focus = "Waiting for a mission contract"
 	}
-	missionStatus := strings.ToUpper(strings.ReplaceAll(m.MissionStatus, "_", " "))
-	if missionStatus == "" || missionStatus == "IDLE" {
-		missionStatus = "READY"
+	missionStatus := strings.ToUpper(strings.ReplaceAll(defaultText(m.MissionStatus, "ready"), "_", " "))
+	changeSurface := strings.TrimSpace(m.MissionSurface)
+	if changeSurface == "" {
+		changeSurface = filepath.Base(m.Workspace)
 	}
+	missionClass := strings.ToUpper(defaultText(strings.TrimSpace(m.MissionScale), "unassessed"))
+	risk := strings.ToUpper(defaultText(strings.TrimSpace(m.MissionRisk), "unknown"))
+	approval := strings.ToUpper(defaultText(strings.TrimSpace(m.MissionApproval), "not required"))
 	rows := []string{
-		p.border + "╭─" + reset + " " + p.secondary + "MISSION FIELD // CANONICAL" + reset + p.ghost + "  " + task + reset,
-		p.border + "│" + reset + " " + p.info + "STATUS" + reset + "       " + p.primary + missionStatus + fmt.Sprintf(" · %d%%", m.MissionProgress) + reset,
-		p.border + "│" + reset + " " + p.info + "FOCUS" + reset + "        " + p.primary + truncate(focus, max(8, width-21)) + reset,
-		p.border + "│" + reset + " " + p.info + "WORK ITEM" + reset + "    " + p.primary + firstNonEmpty(m.MissionFocusID, "UNASSIGNED") + reset,
-		p.border + "│" + reset + " " + p.info + "SCOPE" + reset + "        " + p.primary + truncate(filepath.Base(m.Workspace), max(8, width-21)) + reset,
-		p.border + "│" + reset + " " + p.info + "ROUTE" + reset + "        " + p.primary + truncate(m.ActiveRoute(), max(8, width-21)) + reset,
-		p.border + "│" + reset + " " + p.info + "CHANGE POLICY" + reset + " " + p.primary + strings.ToUpper(m.Permission) + " · scoped approval" + reset,
-		p.border + "│" + reset + " " + p.warning + "LEDGER" + reset + "       " + p.primary + fmt.Sprintf("revision %d · replayable", m.MissionRevision) + reset,
+		p.brand + bold + "MISSION FIELD // CANONICAL" + reset,
+		p.ghost + "One durable state drives interface, tools, recovery, and reporting." + reset,
+		"",
+		p.info + "STATUS" + reset + "   " + p.primary + missionStatus + fmt.Sprintf(" · %d%%", m.MissionProgress) + reset,
+		p.info + "FOCUS" + reset + "    " + p.primary + truncate(focus, max(8, width-12)) + reset,
+		p.info + "WORK" + reset + "     " + p.primary + firstNonEmpty(m.MissionFocusID, "UNASSIGNED") + reset,
+		p.info + "MISSION CLASS" + reset + "  " + p.primary + missionClass + " · " + risk + " RISK" + reset,
+		p.info + "CHANGE SURFACE" + reset + "  " + p.primary + truncate(changeSurface, max(8, width-12)) + reset,
+		p.info + "ROUTE" + reset + "    " + p.primary + truncate(m.ActiveRoute(), max(8, width-12)) + reset,
+		p.info + "CHANGE POLICY" + reset + "  " + p.warning + strings.ToUpper(m.Permission) + reset + p.secondary + " · " + approval + reset,
+		p.info + "LEDGER" + reset + "   " + p.success + fmt.Sprintf("revision %d · replayable", m.MissionRevision) + reset,
 	}
-	if height == 1 {
-		return []string{rows[0]}
+	if len(rows) > height {
+		return rows[:height]
 	}
-	if height < len(rows)+1 {
-		trimmed := append([]string(nil), rows[:height-1]...)
-		return append(trimmed, p.border+"╰─"+reset)
+	for len(rows) < height {
+		rows = append(rows, "")
 	}
-	for len(rows) < height-1 {
-		glyph := "┊"
-		if len(rows)%6 == 2 {
-			glyph = "◇"
-		}
-		rows = append(rows, p.border+"│"+reset+p.ghost+"  "+glyph+reset)
-	}
-	return append(rows, p.border+"╰─"+reset)
+	return rows
 }
 
 func activityPipelineIndex(activity Activity) int {
@@ -548,40 +697,89 @@ func activityPipelineIndex(activity Activity) int {
 	}
 }
 
-func mobileExecutionLines(m *Model, width, frame int, p palette) []string {
+func compactExecutionStages(m *Model, width, frame int, p palette) string {
 	stages := []string{"ORIENT", "PLAN", "ACT", "VERIFY", "REFLECT", "REPORT"}
 	active := activeStage(m.Phase)
-	latest := map[int]Activity{}
-	for _, activity := range m.Activities {
+	parts := make([]string, 0, len(stages))
+	for index, stage := range stages {
+		style, glyph := p.ghost, "○"
+		if index < active {
+			style, glyph = p.success, "✓"
+		} else if index == active {
+			style, glyph = p.warning+bold, spinnerGlyph(m, frame)
+		}
+		parts = append(parts, fmt.Sprintf("%s%02d %s %s%s", style, index+1, stage, glyph, reset))
+	}
+	return truncateANSI(strings.Join(parts, "  "), width, p)
+}
+
+func mobileExecutionLines(m *Model, width, frame int, p palette) []string {
+	focus := strings.TrimSpace(m.MissionFocus)
+	if focus == "" {
+		focus = "Establishing the next verified work item"
+	}
+	proof := fmt.Sprintf("%d evidence record(s) · %d blocker(s)", m.MissionEvidence, m.MissionBlockers)
+	if m.MissionEvidence == 0 {
+		proof = "Verification evidence has not been recorded yet"
+	}
+	control := strings.ToUpper(m.Permission)
+	if m.MissionApproval != "" {
+		control += " · " + strings.ToUpper(m.MissionApproval)
+	}
+	contractGlyph, contractStyle := "□", p.ghost
+	if m.MissionID != "" || m.TaskID != "" {
+		contractGlyph, contractStyle = "✓", p.success
+	}
+	proofGlyph, proofStyle := "□", p.ghost
+	if m.MissionEvidence > 0 {
+		proofGlyph, proofStyle = "✓", p.success
+	}
+	lines := []string{
+		joinSides(p.brand+bold+"EXECUTION // ACTIVE"+reset, p.warning+spinnerGlyph(m, frame)+" "+experienceLabel(m.Phase)+reset, width, p),
+		compactExecutionStages(m, width, frame, p),
+		"",
+		p.success + "● " + reset + p.primary + bold + "UPDATE TODOS" + reset,
+		contractStyle + "  ├ " + contractGlyph + reset + p.secondary + " Contract the requested outcome" + reset,
+		p.warning + "  ├ " + spinnerGlyph(m, frame) + reset + p.primary + " Execute the active focus safely" + reset,
+		proofStyle + "  └ " + proofGlyph + reset + p.secondary + " Satisfy fresh verification evidence" + reset,
+		"",
+		p.brand + "● " + reset + p.primary + bold + liveNarrative(m) + reset,
+		p.ghost + "  ├ " + reset + p.info + "FOCUS" + reset + p.primary + "  " + truncate(focus, max(8, width-14)) + reset,
+		p.ghost + "  ├ " + reset + p.success + "PROOF" + reset + p.secondary + "  " + truncate(proof, max(8, width-14)) + reset,
+		p.ghost + "  └ " + reset + p.warning + "CONTROL" + reset + p.secondary + "  " + truncate(control, max(8, width-16)) + reset,
+	}
+	if age := busyAge(m); age >= 20*time.Second {
+		lines = append(lines, p.warning+"◌ Provider latency detected"+reset+p.ghost+" · mission remains interruptible"+reset)
+	}
+	lines = append(lines, "", p.secondary+bold+"RECENT SIGNALS // LIVE WORK LOG"+reset)
+	shown := 0
+	for index := len(m.Activities) - 1; index >= 0 && shown < 5; index-- {
+		activity := m.Activities[index]
 		if activity.TaskID != "" && m.TaskID != "" && activity.TaskID != m.TaskID {
 			continue
 		}
-		latest[activityPipelineIndex(activity)] = activity
-	}
-	lines := []string{
-		p.border + "╭─" + reset + " " + p.brand + bold + "EXECUTION // ACTIVE" + reset + p.ghost + "  " + strings.ToUpper(m.Phase) + reset,
-	}
-	for index, stage := range stages {
-		glyph, style, detail := "◇", p.ghost, "queued"
-		if index < active {
-			glyph, style, detail = "✓", p.success, "completed"
-		} else if index == active {
-			glyph, style, detail = spinnerGlyph(m, frame), p.warning+bold, strings.ToLower(m.Phase)
+		icon, stage := semanticStage(activity)
+		style := p.secondary
+		status := strings.ToUpper(activity.Status)
+		switch status {
+		case "DONE", "READY", "VERIFIED", "COMPLETED", "LOADED":
+			icon, style = "✓", p.success
+		case "FAILED", "DENIED", "BLOCKED", "REJECTED":
+			icon, style = "×", p.failure
+		case "RUNNING", "STARTED", "WAITING", "REPLAN", "STREAMING":
+			icon, style = spinnerGlyph(m, frame), p.warning
 		}
-		if activity, ok := latest[index]; ok {
-			detail = strings.TrimSpace(activity.Label)
-			if strings.TrimSpace(activity.Detail) != "" {
-				detail += " · " + strings.TrimSpace(activity.Detail)
-			}
+		label := strings.TrimSpace(activity.Label)
+		detail := strings.TrimSpace(activity.Detail)
+		lines = append(lines, truncateANSI(style+icon+reset+" "+p.primary+bold+stage+reset+"  "+p.primary+label+reset, width, p))
+		if detail != "" {
+			lines = append(lines, truncateANSI(p.ghost+"  └ "+reset+p.secondary+detail+reset, width, p))
 		}
-		prefix := fmt.Sprintf("%02d %-7s", index+1, stage)
-		lines = append(lines, truncateANSI(
-			p.border+"│"+reset+" "+style+glyph+reset+" "+p.secondary+prefix+reset+"  "+p.primary+detail+reset,
-			width,
-			p,
-		))
+		shown++
 	}
-	lines = append(lines, p.border+"╰─"+reset+" "+p.ghost+"Live stages update from verified core events"+reset)
+	if shown == 0 {
+		lines = append(lines, p.ghost+"◇ Waiting for the first observable core event"+reset)
+	}
 	return lines
 }
 
@@ -610,8 +808,8 @@ func mobilePanelLines(m *Model, width, height, frame int, p palette) []string {
 	}
 
 	overlay := m.Overlay
-	titlePrefix := "╭─ "
-	if overlay.Action == "select_engine" {
+	titlePrefix := "◆ "
+	if overlay.Action == "select_engine" || overlay.Action == "respond_permission" || overlay.Action == "respond_mission_approval" {
 		titlePrefix = ""
 	}
 	lines := []string{p.brand + bold + titlePrefix + overlay.Title + reset}
@@ -657,9 +855,50 @@ func mobilePanelLines(m *Model, width, height, frame int, p palette) []string {
 		}
 	}
 	if overlay.Action == "respond_permission" && strings.TrimSpace(overlay.Question) != "" {
-		for _, line := range WrapText(overlay.Question, max(8, width-2)) {
-			lines = append(lines, p.secondary+line+reset)
+		lines = append(lines,
+			p.warning+bold+"CHANGE CONTROL // OPERATOR DECISION"+reset,
+			p.ghost+"One request. One explicit scope. No silent permission expansion."+reset,
+			"",
+			p.info+bold+"REQUEST"+reset,
+		)
+		for _, line := range WrapText(overlay.Question, max(8, width-3)) {
+			lines = append(lines, p.secondary+"▎ "+line+reset)
 		}
+		lines = append(lines, "", p.info+bold+"DECISION"+reset)
+	}
+	if overlay.Action == "respond_mission_approval" && strings.TrimSpace(overlay.Question) != "" {
+		lines = append(lines,
+			p.warning+bold+"OPERATOR AUTHORIZATION REQUIRED"+reset,
+			p.ghost+"NEXUS has not contacted the provider or changed the workspace."+reset,
+			"",
+		)
+		for _, line := range strings.Split(overlay.Question, "\n") {
+			trimmed := strings.TrimSpace(line)
+			if trimmed == "" {
+				lines = append(lines, "")
+				continue
+			}
+			if trimmed == "OUTCOME" || trimmed == "WHY THIS CHECKPOINT" {
+				lines = append(lines, p.info+bold+trimmed+reset)
+				continue
+			}
+			style, prefix := p.secondary, "▎ "
+			if strings.HasPrefix(trimmed, "CHANGE SURFACE") || strings.HasPrefix(trimmed, "RISK") {
+				style, prefix = p.warning, "◆ "
+			}
+			for _, wrapped := range WrapText(trimmed, max(8, width-4)) {
+				lines = append(lines, style+prefix+wrapped+reset)
+			}
+		}
+		lines = append(lines,
+			"",
+			p.info+bold+"CONTROL GUARANTEES"+reset,
+			p.success+"✓ "+reset+p.secondary+"Mission approval is scoped to this mission only"+reset,
+			p.success+"✓ "+reset+p.secondary+"Risky tools can still request separate approval"+reset,
+			p.success+"✓ "+reset+p.secondary+"Denying leaves the workspace unchanged"+reset,
+			"",
+			p.info+bold+"DECISION"+reset,
+		)
 	}
 	if overlay.Filterable {
 		query := overlay.QueryText()
@@ -684,7 +923,7 @@ func mobilePanelLines(m *Model, width, height, frame int, p palette) []string {
 			item,
 			index == overlay.Index,
 			rowWidth,
-			overlay.Action == "respond_permission",
+			overlay.Action == "respond_permission" || overlay.Action == "respond_mission_approval",
 			p,
 		))
 		if overlay.Action == "select_engine" {
@@ -693,12 +932,12 @@ func mobilePanelLines(m *Model, width, height, frame int, p palette) []string {
 	}
 	if overlay.Action == "select_engine" {
 		lines = append(lines,
-			p.secondary+"AUTHORIZATION FLOW // OFFICIAL"+reset,
-			p.border+"├─"+reset+" "+p.primary+"01 CLI opens the provider browser"+reset,
-			p.border+"├─"+reset+" "+p.primary+"02 You choose and authorize the account there"+reset,
-			p.border+"├─"+reset+" "+p.primary+"03 Official CLI keeps the account session"+reset,
-			p.border+"└─"+reset+" "+p.primary+"04 NEXUS returns and refreshes route status"+reset,
-			p.ghost+"Codex phone fallback: d · device-code authorization"+reset,
+			p.info+bold+"AUTHORIZATION FLOW // OFFICIAL"+reset,
+			p.brand+"01"+reset+"  "+p.primary+"Open the provider's official sign-in flow"+reset,
+			p.brand+"02"+reset+"  "+p.primary+"Choose and authorize the account there"+reset,
+			p.brand+"03"+reset+"  "+p.primary+"The official CLI retains its own session"+reset,
+			p.brand+"04"+reset+"  "+p.primary+"Return to NEXUS and refresh route health"+reset,
+			p.ghost+"Codex on phones: press d for device-code authorization"+reset,
 		)
 	}
 	hint := overlay.Hint
@@ -1009,7 +1248,7 @@ func compactPhaseRail(m *Model, width, frame int, p palette) string {
 		parts = append(parts, fmt.Sprintf("%s%s %s%s", style, glyph, stage, reset))
 	}
 	left := strings.Join(parts, p.border+"  "+reset)
-	right := p.secondary + localNow().Format("15:04") + reset
+	right := p.secondary + localNow().Format("15:04:05") + reset
 	return joinSides(left, right, width, p)
 }
 
@@ -1102,18 +1341,19 @@ func inputModeLabel(m *Model) string {
 	case m.CommandOpen:
 		return "Search commands"
 	case m.Busy:
+		label := experienceLabel(m.Phase)
 		if len(m.Queue) > 0 {
-			return fmt.Sprintf("Working · %d waiting · Enter steer · Tab queue", len(m.Queue))
+			return fmt.Sprintf("%s · %d waiting", label, len(m.Queue))
 		}
-		return "Working · Enter steer · Tab queue"
+		return label
 	default:
 		return "Enter send · Esc edit previous"
 	}
 }
 
 func sectionRule(title, right string, width int, p palette) string {
-	left := fmt.Sprintf("%s── %s%s%s %s", p.border, p.brand+bold, title, reset, p.border)
-	rightText := fmt.Sprintf("%s %s%s%s ──%s", p.border, p.secondary, right, reset, reset)
+	left := p.brand + bold + "▌ " + title + reset
+	rightText := p.ghost + right + reset
 	return joinSides(left, rightText, width, p)
 }
 
@@ -1181,60 +1421,81 @@ func idleLaunchpad(m *Model, width, height int, p palette) []string {
 func conversationLines(m *Model, width int, p palette) []string {
 	width = max(20, width)
 	var lines []string
-	for _, message := range m.Messages {
-		label, icon, roleColor := "System", "◇", p.secondary
-		switch message.Role {
-		case "YOU":
-			label, icon, roleColor = "Request", "›", p.brand
-		case "NEXUS":
-			label, icon, roleColor = "NEXUS", "◆", p.brand
-		case "ERROR":
-			label, icon, roleColor = "Issue", "×", p.failure
-		case "SYSTEM":
-			label, icon, roleColor = "System", "◇", p.secondary
-		}
-
-		left := fmt.Sprintf("%s%s %s%s", roleColor, icon, label, reset)
-		if message.Status != "" {
-			left += p.ghost + " · " + strings.ToLower(message.Status) + reset
-		}
-		if message.Agent != "" && message.Role == "NEXUS" {
-			left += p.secondary + " · " + message.Agent + reset
-		}
-		right := message.Time.Format("15:04")
+	for messageIndex, message := range m.Messages {
+		status := strings.ToUpper(defaultText(message.Status, "READY"))
+		right := message.Time.Format("15:04:05")
 		if !message.Completed.IsZero() {
 			right += " · " + message.Completed.Sub(message.Time).Round(time.Millisecond).String()
 		}
-		lines = append(lines, cardHeader(left, p.ghost+right+reset, width, p))
-
-		if message.Provider != "" && message.Role == "NEXUS" && m.Details {
-			lines = append(lines, cardBody(p.ghost+"route  "+truncate(message.Provider, width-10)+reset, width, p))
-		}
 		body := strings.TrimSpace(message.Text)
 		if body == "" && message.Role == "NEXUS" {
-			body = "Working…"
-		}
-		wrappedBody := WrapText(body, max(8, width-5))
-		for index, wrapped := range wrappedBody {
-			cursor := ""
-			if message.Status == "STREAMING" && index == len(wrappedBody)-1 {
-				cursor = p.brand + " ▍" + reset
+			if m.Busy && messageIndex == len(m.Messages)-1 {
+				body = liveNarrative(m)
+			} else {
+				body = "No response content was recorded. Mission state remains available."
 			}
-			lines = append(lines, cardBody(p.primary+wrapped+reset+cursor, width, p))
 		}
 
-		if message.Role == "ERROR" || message.Status == "FAILED" {
-			actions := failureActions(message.Category)
-			if len(actions) > 0 {
-				lines = append(lines, cardBody("", width, p))
-				lines = append(lines, cardBody(p.secondary+"Next"+reset, width, p))
-				for _, action := range actions {
-					lines = append(lines, cardBody(p.brand+action.command+reset+p.secondary+"  "+action.description+reset, width, p))
+		switch message.Role {
+		case "YOU":
+			lines = append(lines, joinSides(p.warning+bold+"› REQUEST // "+status+reset, p.ghost+right+reset, width, p))
+			for _, wrapped := range WrapText(body, max(8, width-3)) {
+				lines = append(lines, p.primary+"  "+wrapped+reset)
+			}
+		case "NEXUS":
+			glyph, style := "●", p.brand
+			if status == "DONE" || status == "VERIFIED" || status == "COMPLETE" {
+				glyph, style = "✓", p.success
+			} else if status == "FAILED" {
+				glyph, style = "×", p.failure
+			} else if m.Busy && messageIndex == len(m.Messages)-1 {
+				glyph = "◌"
+			}
+			lines = append(lines, joinSides(style+bold+glyph+" NEXUS // "+status+reset, p.ghost+right+reset, width, p))
+			if message.Provider != "" && m.Details {
+				lines = append(lines, p.ghost+"  route  "+truncate(message.Provider, max(8, width-10))+reset)
+			}
+			wrapped := WrapText(body, max(8, width-5))
+			for index, line := range wrapped {
+				connector := "│"
+				if index == len(wrapped)-1 {
+					connector = "└"
 				}
-				lines = append(lines, cardBody(p.ghost+"/help  all commands and examples"+reset, width, p))
+				cursor := ""
+				if status == "STREAMING" && index == len(wrapped)-1 {
+					cursor = p.brand + " ▍" + reset
+				}
+				lines = append(lines, p.ghost+"  "+connector+" "+reset+p.primary+line+reset+cursor)
+			}
+			if !m.Busy && (status == "DONE" || status == "VERIFIED" || status == "COMPLETE") && body != "" {
+				lines = append(lines, p.success+"  ✓ Mission history updated with the final response"+reset)
+			}
+		case "ERROR":
+			lines = append(lines, joinSides(p.failure+bold+"× RECOVERY // "+status+reset, p.ghost+right+reset, width, p))
+			for _, wrapped := range WrapText(body, max(8, width-5)) {
+				lines = append(lines, p.failure+"  └ "+reset+p.primary+wrapped+reset)
+			}
+		case "SYSTEM":
+			lines = append(lines, joinSides(p.info+bold+"◆ SYSTEM // "+status+reset, p.ghost+right+reset, width, p))
+			for _, wrapped := range WrapText(body, max(8, width-5)) {
+				lines = append(lines, p.ghost+"  └ "+reset+p.secondary+wrapped+reset)
 			}
 		}
-		lines = append(lines, cardBottom(width, p), "")
+
+		if message.Role == "NEXUS" && m.Busy && messageIndex == len(m.Messages)-1 && busyAge(m) >= 20*time.Second {
+			lines = append(lines, p.warning+"  ◌ Provider latency detected"+reset+p.ghost+" · mission preserved and interruptible"+reset)
+		}
+		if message.Role == "ERROR" || status == "FAILED" {
+			actions := failureActions(message.Category)
+			if len(actions) > 0 {
+				lines = append(lines, p.failure+bold+"  RECOVERY PATH"+reset)
+				for _, action := range actions {
+					lines = append(lines, p.brand+"  › "+action.command+reset+p.secondary+"  "+action.description+reset)
+				}
+				lines = append(lines, p.ghost+"  › /help  all commands and examples"+reset)
+			}
+		}
+		lines = append(lines, "")
 	}
 	if len(lines) == 0 {
 		return []string{p.secondary + "Type a task. Use /help for commands." + reset}
@@ -1390,8 +1651,7 @@ func renderLiveRail(m *Model, width, frame int, p palette) []string {
 		} else if status == "REVISED" || status == "CANCELLED" {
 			style = p.warning + bold
 		}
-		line := fmt.Sprintf("%s┃%s %s%s%s %s%-8s%s %s%-14s%s %s%-7s%s %s%s%s",
-			p.border, reset,
+		line := fmt.Sprintf("%s%s%s %s%-8s%s %s%-14s%s %s%-7s%s %s%s%s",
 			style, icon, reset,
 			p.primary+bold, truncate(stage, 8), reset,
 			p.secondary, truncate(activity.Label, 14), reset,
@@ -1399,7 +1659,7 @@ func renderLiveRail(m *Model, width, frame int, p palette) []string {
 			p.primary, truncate(activity.Detail, max(12, width-51)), reset)
 		lines = append(lines, truncateANSI(line, width, p))
 		if m.Details && activity.TaskID != "" {
-			lines = append(lines, truncateANSI(p.border+"┃"+reset+"   "+p.ghost+"task "+activity.TaskID+" · "+activity.Time.Format("15:04:05")+reset, width, p))
+			lines = append(lines, truncateANSI("   "+p.ghost+"task "+activity.TaskID+" · "+activity.Time.Format("15:04:05")+reset, width, p))
 		}
 	}
 	return lines
@@ -1434,7 +1694,7 @@ func renderCommandDeck(m *Model, width int, p palette) []string {
 	}
 	commands := m.FilteredCommands()
 	if len(commands) == 0 {
-		return []string{sectionRule("COMMAND DECK", "0 matches", width, p), p.failure + "┃ No matching command" + reset}
+		return []string{sectionRule("COMMAND DECK", "0 matches", width, p), p.failure + "× No matching command" + reset}
 	}
 	limit := min(9, len(commands))
 	start := max(0, m.CommandIndex-limit+1)
@@ -1449,11 +1709,11 @@ func renderCommandDeck(m *Model, width int, p palette) []string {
 		if command.ArgumentHint != "" {
 			display += " " + command.ArgumentHint
 		}
-		line := fmt.Sprintf("%s┃%s%s%s%-10s %-21s %s%s", p.border, reset, style, marker,
+		line := fmt.Sprintf("%s%s%-10s %-21s %s%s", style, marker,
 			strings.ToUpper(truncate(command.Category, 9)), padRight(display, 21), command.Description, reset)
 		lines = append(lines, truncateANSI(line, width, p))
 	}
-	lines = append(lines, truncateANSI(p.border+"┃"+reset+" "+p.secondary+"↑↓ select · →/Enter execute · ←/Esc close · type to filter"+reset, width, p))
+	lines = append(lines, truncateANSI(p.ghost+"↑↓ select · →/Enter execute · ←/Esc close · type to filter"+reset, width, p))
 	return lines
 }
 
@@ -1464,19 +1724,19 @@ func renderOverlay(overlay *Overlay, width, frame int, p palette, m *Model) []st
 		loading = p.warning + spinnerGlyph(m, frame) + " loading" + reset
 	}
 	if loading != "" {
-		lines = append(lines, truncateANSI(p.border+"┃"+reset+" "+loading, width, p))
+		lines = append(lines, truncateANSI(p.brand+"▎"+reset+" "+loading, width, p))
 	}
 	if strings.HasPrefix(overlay.Action, "onboarding_") && strings.TrimSpace(overlay.Question) != "" {
-		lines = append(lines, truncateANSI(p.border+"┃"+reset+" "+p.brand+bold+"FIRST RUN"+reset+"  "+p.secondary+overlay.Question+reset, width, p))
+		lines = append(lines, truncateANSI(p.brand+"▎"+reset+" "+p.brand+bold+"FIRST RUN"+reset+"  "+p.secondary+overlay.Question+reset, width, p))
 	}
 	if overlay.Kind == "aside" {
-		lines = append(lines, truncateANSI(p.border+"│"+reset+" "+p.secondary+"Q  "+p.primary+overlay.Question+reset, width, p))
+		lines = append(lines, truncateANSI(p.brand+"▎"+reset+" "+p.secondary+"Q  "+p.primary+overlay.Question+reset, width, p))
 		if !overlay.Loading {
 			for _, answer := range WrapText(strings.TrimSpace(overlay.Answer), max(8, width-4)) {
-				lines = append(lines, truncateANSI(p.border+"│"+reset+" "+p.primary+answer+reset, width, p))
+				lines = append(lines, truncateANSI(p.brand+"▎"+reset+" "+p.primary+answer+reset, width, p))
 			}
 		}
-		lines = append(lines, truncateANSI(p.border+"│"+reset+" "+p.ghost+"ephemeral · not saved · Esc/Enter close · / command"+reset, width, p))
+		lines = append(lines, truncateANSI(p.brand+"▎"+reset+" "+p.ghost+"ephemeral · not saved · Esc/Enter close · / command"+reset, width, p))
 		return lines
 	}
 	if overlay.Kind == "secret" {
@@ -1484,11 +1744,11 @@ func renderOverlay(overlay *Overlay, width, frame int, p palette, m *Model) []st
 		if masked == "" {
 			masked = p.secondary + "paste key here" + reset
 		}
-		lines = append(lines, truncateANSI(p.border+"│"+reset+" "+p.brand+bold+"SECURE CREDENTIAL CHANNEL"+reset+"  "+p.ghost+"LOCAL STORE · MODE 0600"+reset, width, p))
-		lines = append(lines, truncateANSI(p.border+"│"+reset+" "+p.secondary+"Provider  "+p.primary+strings.ToUpper(overlay.Provider)+reset, width, p))
-		lines = append(lines, truncateANSI(p.border+"│"+reset+" "+p.primary+masked+" ▏"+reset, width, p))
-		lines = append(lines, truncateANSI(p.border+"│"+reset+" "+p.secondary+overlay.Hint+reset, width, p))
-		lines = append(lines, truncateANSI(p.border+"│"+reset+" "+p.ghost+"Failed verification is not saved and cannot become the active route."+reset, width, p))
+		lines = append(lines, truncateANSI(p.brand+"▎"+reset+" "+p.brand+bold+"SECURE CREDENTIAL CHANNEL"+reset+"  "+p.ghost+"LOCAL STORE · MODE 0600"+reset, width, p))
+		lines = append(lines, truncateANSI(p.brand+"▎"+reset+" "+p.secondary+"Provider  "+p.primary+strings.ToUpper(overlay.Provider)+reset, width, p))
+		lines = append(lines, truncateANSI(p.brand+"▎"+reset+" "+p.primary+masked+" ▏"+reset, width, p))
+		lines = append(lines, truncateANSI(p.brand+"▎"+reset+" "+p.secondary+overlay.Hint+reset, width, p))
+		lines = append(lines, truncateANSI(p.brand+"▎"+reset+" "+p.ghost+"Failed verification is not saved and cannot become the active route."+reset, width, p))
 		return lines
 	}
 	if overlay.Kind == "text" {
@@ -1496,8 +1756,8 @@ func renderOverlay(overlay *Overlay, width, frame int, p palette, m *Model) []st
 		if value == "" {
 			value = p.secondary + "enter value" + reset
 		}
-		lines = append(lines, truncateANSI(p.border+"│"+reset+" "+p.primary+value+" ▏"+reset, width, p))
-		lines = append(lines, truncateANSI(p.border+"│"+reset+" "+p.secondary+overlay.Hint+reset, width, p))
+		lines = append(lines, truncateANSI(p.brand+"▎"+reset+" "+p.primary+value+" ▏"+reset, width, p))
+		lines = append(lines, truncateANSI(p.brand+"▎"+reset+" "+p.secondary+overlay.Hint+reset, width, p))
 		return lines
 	}
 	if overlay.Filterable {
@@ -1505,7 +1765,7 @@ func renderOverlay(overlay *Overlay, width, frame int, p palette, m *Model) []st
 		if query == "" {
 			query = "type to filter"
 		}
-		lines = append(lines, truncateANSI(p.border+"┃"+reset+" "+p.secondary+"FILTER  "+p.primary+query+reset, width, p))
+		lines = append(lines, truncateANSI(p.brand+"▎"+reset+" "+p.secondary+"FILTER  "+p.primary+query+reset, width, p))
 	}
 	items := overlay.FilteredItems()
 	if len(items) == 0 {
@@ -1526,15 +1786,15 @@ func renderOverlay(overlay *Overlay, width, frame int, p palette, m *Model) []st
 		line := fmt.Sprintf("%s┃%s%s%s%-25s %s%s", p.border, reset, style, marker, truncate(item.Label, 24), detail, reset)
 		lines = append(lines, truncateANSI(line, width, p))
 	}
-	lines = append(lines, truncateANSI(p.border+"┃"+reset+" "+p.secondary+overlay.Hint+reset, width, p))
+	lines = append(lines, truncateANSI(p.brand+"▎"+reset+" "+p.secondary+overlay.Hint+reset, width, p))
 	return lines
 }
 
 func frameLine(content string, width int, p palette) string {
-	inner := max(1, width-4)
+	inner := max(1, width-2)
 	content = truncateANSI(content, inner, p)
 	padding := max(0, inner-visibleLen(content))
-	return p.border + "│" + reset + " " + content + strings.Repeat(" ", padding) + " " + p.border + "│" + reset
+	return "  " + content + strings.Repeat(" ", padding)
 }
 
 func writeLine(builder *strings.Builder, text string, width int, p palette) {

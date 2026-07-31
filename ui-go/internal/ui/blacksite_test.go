@@ -28,7 +28,7 @@ func TestProviderFailureStaysInlineAndDoesNotOpenRecoveryDeck(t *testing.T) {
 		t.Fatalf("provider failure must stay inline, got overlay %#v", model.Overlay)
 	}
 	output := stripANSI(Render(model, 88, 34, 0))
-	for _, expected := range []string{"Request", "NEXUS", "/provider", "/credentials", "/retry", "/help"} {
+	for _, expected := range []string{"REQUEST", "NEXUS", "/provider", "/credentials", "/retry", "/help"} {
 		if !strings.Contains(output, expected) {
 			t.Fatalf("inline recovery card missing %q:\n%s", expected, output)
 		}

@@ -263,7 +263,7 @@ class CognitiveCore:
     def snapshot(self) -> dict[str, Any]:
         item = self.current_item()
         return {
-            "protocol": "NEXUS_COGNITIVE_CORE_V3",
+            "protocol": "NEXUS_COGNITIVE_KERNEL_V4",
             "phase": self.phase.value,
             "cycle": self.cycle,
             "focus": item.to_dict() if item else None,

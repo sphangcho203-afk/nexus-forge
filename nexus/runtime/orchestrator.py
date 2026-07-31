@@ -11,6 +11,8 @@ from nexus.providers.base import Message
 from nexus.providers.router import ProviderRouter
 from nexus.runtime.action_protocol import normalise_action
 from nexus.runtime.brain import CognitiveCore, LoopPhase
+from nexus.runtime.kernel_v4 import COGNITIVE_PROTOCOL, WorldModel, build_contract, select_strategy
+from nexus.runtime.workflow import DurableWorkflow, NodeStatus, WorkflowConflict
 from nexus.runtime.loop_guard import LoopGuard
 from nexus.runtime.conversation import conversation_payload
 from nexus.runtime.intelligence import (
@@ -44,7 +46,7 @@ OPERATING DOCTRINE
 RESPONSE PROTOCOL
 Return exactly one JSON object and no markdown.
 
-Tool action, preferred v3 shape:
+Tool action, Cognitive Kernel v4 shape:
 {"summary":"short visible action","brain":{"focus":"W01","intent":"why this action is next","expected":"observable result","confidence":0.8},"tool":{"name":"tool_name","arguments":{}}}
 
 Legacy tool shape is accepted:
@@ -53,7 +55,7 @@ Legacy tool shape is accepted:
 Finish only when the supplied completion gate permits it:
 {"final":"evidence-backed result with observed verification and limitations","claims":[{"claim":"statement","evidence":["E01-id"]}]}
 
-A plan is not completion. A confident tone is not evidence. NEXUS_COGNITIVE_PROTOCOL_V3"""
+A plan is not completion. A confident tone is not evidence. NEXUS_COGNITIVE_KERNEL_V4"""
 
 
 class Orchestrator:
@@ -133,14 +135,19 @@ class Orchestrator:
         task_profile = analyse_task(task, requested_agent=agent, ceiling=ceiling)
         agent = task_profile.agent
         manifest = get_manifest(agent)
+        strategy = select_strategy(
+            task_profile,
+            risk="high" if task_profile.complexity.value == "high" else "moderate",
+        )
         run_guard = LoopGuard(
-            task_profile.max_iterations,
+            max(task_profile.max_iterations, strategy.max_cycles),
             max_repeats=3,
             max_no_progress=self.no_progress_limit,
         )
-        shaper = ContextShaper(task_profile.context_budget)
+        shaper = ContextShaper(max(task_profile.context_budget, strategy.context_budget))
         recovery = RecoveryState()
         ledger = EvidenceLedger()
+        world = WorldModel()
         state = AgentState(task)
         if session is None:
             session = Session(task=task, provider=provider, model=model)
@@ -153,39 +160,16 @@ class Orchestrator:
         conversation_history = conversation_payload(session, exclude_last_user=True)
         tool_descriptors = self.tools.descriptors()
         evidence_required = task_profile.evidence_required or self._requires_tool_evidence(task, agent)
-        contract = {
-            "protocol": "NEXUS_TASK_CONTRACT_V3",
-            "goal": task,
-            "agent": agent,
-            "specialistMission": manifest.mission,
-            "workspace": str(self.tools.workspace) if hasattr(self.tools, "workspace") else "authorised workspace",
-            "permissionMode": "autonomous" if auto_approve else "approval-gated",
-            "evidenceRequired": evidence_required,
-            "verificationRequired": task_profile.verification_required,
-            "taskKind": task_profile.kind.value,
-            "complexity": task_profile.complexity.value,
-            "iterationBudget": task_profile.max_iterations,
-            "contextBudget": task_profile.context_budget,
-            "classificationConfidence": task_profile.confidence,
-            "completionGate": "Every completion claim must be supported by observed evidence.",
-            "boundaries": [
-                "authorised workspace only",
-                "registered tools only",
-                "no fabricated results",
-                "defensive security only",
-            ],
-        }
-        self.sessions.append(session, "contract", contract)
         await self._notify(on_event, "task.classified", {
             "kind": task_profile.kind.value,
             "complexity": task_profile.complexity.value,
             "agent": agent,
             "confidence": task_profile.confidence,
-            "iterationBudget": task_profile.max_iterations,
-            "contextBudget": task_profile.context_budget,
+            "iterationBudget": run_guard.max_iterations,
+            "contextBudget": strategy.context_budget,
+            "strategy": strategy.to_dict(),
             "signals": list(task_profile.signals),
         })
-        await self._notify(on_event, "contract.created", contract)
 
         await self._notify(on_event, "stage", {"phase": "ORIENT", "message": "Mapping the authorised workspace"})
         workspace = await self._workspace_context()
@@ -199,6 +183,42 @@ class Orchestrator:
         self.sessions.append(session, "plan", plan)
         await self._notify(on_event, "plan.created", {"plan": plan})
 
+        contract_model = build_contract(
+            task=task,
+            profile=task_profile,
+            strategy=strategy,
+            workspace=str(self.tools.workspace) if hasattr(self.tools, "workspace") else "authorised workspace",
+            permission_mode="autonomous" if auto_approve else "approval-gated",
+            agent=agent,
+            plan=plan,
+        )
+        contract = contract_model.to_dict() | {
+            "specialistMission": manifest.mission,
+            "evidenceRequired": evidence_required,
+            "verificationRequired": task_profile.verification_required,
+            "iterationBudget": run_guard.max_iterations,
+            "contextBudget": strategy.context_budget,
+            "classificationConfidence": task_profile.confidence,
+            "completionGate": "Every completion claim must be supported by observed evidence after the last mutation.",
+            "boundaries": [
+                "authorised workspace only",
+                "registered tools only",
+                "no fabricated results",
+                "defensive security only",
+            ],
+        }
+        self.sessions.append(session, "contract", contract)
+        await self._notify(on_event, "contract.created", contract)
+
+        workflow = DurableWorkflow.from_plan(plan, concurrency=strategy.parallelism)
+        for unknown in plan.get("unknowns", []):
+            world.add_unknown(str(unknown))
+        await self._notify(on_event, "workflow.initialized", {
+            "strategy": strategy.to_dict(),
+            "workflow": workflow.snapshot.to_dict(),
+            "worldModel": world.to_dict(),
+        })
+
         brain = CognitiveCore(
             task=task,
             profile=task_profile,
@@ -208,7 +228,9 @@ class Orchestrator:
             no_progress_limit=self.no_progress_limit,
         )
         await self._notify(on_event, "brain.initialized", {
-            "protocol": "NEXUS_COGNITIVE_CORE_V3",
+            "protocol": COGNITIVE_PROTOCOL,
+            "strategy": strategy.to_dict(),
+            "workflow": workflow.snapshot.to_dict(),
             "agent": agent,
             "workstreams": len(brain.work_items),
             "invariants": len(brain.invariants),
@@ -236,12 +258,31 @@ class Orchestrator:
                     "progressPercent": cycle["progressPercent"],
                     "workGraph": [item.to_dict() for item in brain.work_items],
                 })
+                current_item = brain.current_item()
+                active_agent = current_item.owner if current_item and current_item.owner else agent
+                active_manifest = get_manifest(active_agent)
+                if current_item is not None:
+                    try:
+                        workflow_node = workflow.get(current_item.id)
+                        if workflow_node.status is NodeStatus.READY:
+                            workflow.start(current_item.id, agent=active_agent)
+                            await self._notify(on_event, "agent.assigned", {
+                                "agent": active_agent,
+                                "workItem": current_item.id,
+                                "manifest": active_manifest.to_dict(),
+                                "workflow": workflow.snapshot.to_dict(),
+                            })
+                    except WorkflowConflict:
+                        pass
                 context = {
                     "task": task,
                     "conversationHistory": conversation_history,
                     "attachedContext": list(mentioned_context or []),
                     "contract": contract,
-                    "specialist": manifest.to_dict(),
+                    "strategy": strategy.to_dict(),
+                    "worldModel": world.to_dict(),
+                    "workflow": workflow.snapshot.to_dict(),
+                    "specialist": active_manifest.to_dict(),
                     "iteration": state.iteration,
                     "plan": plan,
                     "brain": brain.snapshot(),
@@ -261,7 +302,7 @@ class Orchestrator:
                     "message": f"Selecting the next evidence-producing action ({state.iteration + 1}/{run_guard.max_iterations})",
                 })
                 result = await self.router.complete([
-                    Message("system", SYSTEM + "\nACTIVE_SPECIALIST\n" + manifest.prompt),
+                    Message("system", SYSTEM.replace("NEXUS_COGNITIVE_KERNEL_V4", COGNITIVE_PROTOCOL) + "\nACTIVE_SPECIALIST\n" + active_manifest.prompt),
                     Message("user", json.dumps(context, ensure_ascii=False)),
                 ])
                 raw_action = parse_json_object(result.content)
@@ -348,6 +389,16 @@ class Orchestrator:
                     "tool_result", tool_result.ok, tool_result.output[:500], source=name,
                     metadata={"arguments": arguments, **dict(tool_result.metadata or {})},
                 ))
+                if tool_result.ok:
+                    fact = world.observe(
+                        tool_result.output[:1000] or f"{name} completed successfully",
+                        source=name,
+                        confidence=1.0,
+                    )
+                    await self._notify(on_event, "world.observed", {
+                        "fact": fact.to_dict(),
+                        "worldModel": world.to_dict(),
+                    })
                 recovery.observe(name, tool_result.ok)
                 self.sessions.append(session, "tool_result", record)
                 await self._notify(on_event, "tool.completed", record)
@@ -374,6 +425,21 @@ class Orchestrator:
                     "progressPercent": reflection.progress_percent,
                 })
                 await self._notify(on_event, "brain.reflection", reflection.to_dict())
+                focus_item = brain.current_item()
+                if focus_item is not None:
+                    try:
+                        workflow_node = workflow.get(focus_item.id)
+                        evidence_ids = list(focus_item.evidence)
+                        if focus_item.status.value in {"done", "verified"} and workflow_node.status is NodeStatus.RUNNING:
+                            workflow.complete(
+                                focus_item.id,
+                                evidence_ids=evidence_ids,
+                                verified=focus_item.status.value == "verified",
+                            )
+                        elif not tool_result.ok and workflow_node.status is NodeStatus.RUNNING:
+                            workflow.fail(focus_item.id, tool_result.output[:500], retryable=True)
+                    except WorkflowConflict:
+                        pass
                 await self._notify(on_event, "brain.progress", {
                     "cycle": brain.cycle,
                     "progressPercent": reflection.progress_percent,
@@ -381,6 +447,8 @@ class Orchestrator:
                     "modifiedWorkspace": brain.modified,
                     "verificationObserved": brain.verified,
                     "workGraph": [item.to_dict() for item in brain.work_items],
+                    "workflow": workflow.snapshot.to_dict(),
+                    "worldModelRevision": world.revision,
                 })
 
                 should_replan = recovery.should_replan(self.max_repairs)
@@ -399,6 +467,7 @@ class Orchestrator:
                     )
                     self.sessions.append(session, "replan", plan)
                     recovery.mark_repair()
+                    workflow = DurableWorkflow.from_plan(plan, concurrency=strategy.parallelism)
                     brain = CognitiveCore(
                         task=task,
                         profile=task_profile,

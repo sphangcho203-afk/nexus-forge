@@ -1,84 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="760" viewBox="0 0 1600 760" role="img" aria-label="NEXUS FORGE engineering agent hero">
-
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="820" viewBox="0 0 1600 820" role="img" aria-label="NEXUS FORGE launch surface">
 <defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#07070C"/>
-    <stop offset="0.52" stop-color="#0C0A16"/>
-    <stop offset="1" stop-color="#07131A"/>
-  </linearGradient>
-  <linearGradient id="purple" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0" stop-color="#C084FC"/>
-    <stop offset="0.55" stop-color="#8B5CF6"/>
-    <stop offset="1" stop-color="#22D3EE"/>
-  </linearGradient>
-  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.10"/>
-    <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.025"/>
-  </linearGradient>
-  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-    <feGaussianBlur stdDeviation="10" result="b"/>
-    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-  </filter>
-  <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
-    <path d="M48 0H0V48" fill="none" stroke="#A970FF" stroke-opacity="0.08" stroke-width="1"/>
-  </pattern>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#05060A"/><stop offset=".54" stop-color="#0B0913"/><stop offset="1" stop-color="#07131A"/></linearGradient>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#E9D5FF"/><stop offset=".42" stop-color="#A970FF"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+  <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M44 0H0V44" fill="none" stroke="#A970FF" stroke-opacity=".055"/></pattern>
+  <filter id="soft"><feGaussianBlur stdDeviation="28"/></filter>
 </defs>
-
-<rect width="1600" height="760" rx="36" fill="url(#bg)"/>
-<rect width="1600" height="760" rx="36" fill="url(#grid)"/>
-<circle cx="1440" cy="120" r="260" fill="#22D3EE" opacity="0.045"/>
-<circle cx="220" cy="690" r="320" fill="#8B5CF6" opacity="0.07"/>
-<rect x="2" y="2" width="1596" height="756" rx="34" fill="none" stroke="#A970FF" stroke-opacity="0.28" stroke-width="4"/>
-
-<!-- brand -->
-<g transform="translate(88,80)">
-  <rect width="84" height="84" rx="22" fill="#0A0A12" stroke="#A970FF" stroke-opacity="0.7"/>
-  <path d="M20 64V20h12l26 28V20h12v44H58L32 36v28z" fill="none" stroke="url(#purple)" stroke-width="5" stroke-linejoin="round"/>
-  <circle cx="21" cy="20" r="3" fill="#C084FC"/><circle cx="69" cy="20" r="3" fill="#22D3EE"/>
+<rect width="1600" height="820" rx="30" fill="url(#bg)"/><rect width="1600" height="820" rx="30" fill="url(#grid)"/>
+<circle cx="1320" cy="120" r="260" fill="#22D3EE" opacity=".05" filter="url(#soft)"/><circle cx="210" cy="730" r="300" fill="#8B5CF6" opacity=".075" filter="url(#soft)"/>
+<rect x="2" y="2" width="1596" height="816" rx="28" fill="none" stroke="#A970FF" stroke-opacity=".26" stroke-width="4"/>
+<!-- compact sigil -->
+<g transform="translate(80 62) scale(.18)">
+  <path d="M126 42H386L470 126V210H438V139L373 74H139L74 139V210H42V126Z" fill="url(#accent)"/>
+  <path d="M42 302H74V373L139 438H373L438 373V302H470V386L386 470H126L42 386Z" fill="url(#accent)"/>
+  <path d="M180 164V321L322 164V350" fill="none" stroke="url(#accent)" stroke-width="20"/>
+  <path d="M256 219L293 256L256 293L219 256Z" fill="#05060A" stroke="#F8F7FF" stroke-width="7"/><path d="M256 239L273 256L256 273L239 256Z" fill="#22D3EE"/>
 </g>
-<text x="196" y="116" fill="#F7F4FF" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="28" font-weight="800" letter-spacing="7">NEXUS FORGE</text>
-<text x="196" y="151" fill="#A5A0B8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="16" letter-spacing="3">OPEN ENGINEERING INTELLIGENCE</text>
-
-<text x="88" y="252" fill="#F8F7FF" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="58" font-weight="800">Engineering intelligence.</text>
-<text x="88" y="326" fill="url(#purple)" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="58" font-weight="800">Governed by evidence.</text>
-<text x="88" y="385" fill="#B8B4C7" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="23">A provider-independent terminal agent for planning, execution,</text>
-<text x="88" y="421" fill="#B8B4C7" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="23">verification, recovery, and evidence-backed reporting.</text>
-
-<!-- chips -->
-<g font-family="Inter,Segoe UI,Arial,sans-serif" font-size="16" font-weight="700">
-  <g transform="translate(88,474)"><rect width="220" height="48" rx="24" fill="#A970FF" fill-opacity="0.12" stroke="#A970FF" stroke-opacity="0.55"/><text x="22" y="31" fill="#D8B4FE">PROVIDER-INDEPENDENT</text></g>
-  <g transform="translate(324,474)"><rect width="190" height="48" rx="24" fill="#22D3EE" fill-opacity="0.10" stroke="#22D3EE" stroke-opacity="0.5"/><text x="22" y="31" fill="#67E8F9">EVIDENCE-DRIVEN</text></g>
-  <g transform="translate(530,474)"><rect width="188" height="48" rx="24" fill="#4ADE80" fill-opacity="0.08" stroke="#4ADE80" stroke-opacity="0.45"/><text x="22" y="31" fill="#86EFAC">CROSS-PLATFORM</text></g>
+<text x="194" y="110" fill="#F8F7FF" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="28" font-weight="800" letter-spacing="7">NEXUS FORGE</text>
+<text x="194" y="145" fill="#8D879C" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" letter-spacing="3">ENGINEERING CONTROL SYSTEM</text>
+<text x="80" y="260" fill="#F8F7FF" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="60" font-weight="800">Intelligence with a spine.</text>
+<text x="80" y="336" fill="url(#accent)" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="52" font-weight="800">Evidence governs action.</text>
+<text x="80" y="397" fill="#B7B2C2" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="22">A mission-first terminal agent that plans, asks, acts, verifies,</text>
+<text x="80" y="432" fill="#B7B2C2" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="22">recovers, and reports through one governed runtime.</text>
+<g font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" font-weight="750">
+ <g transform="translate(80 490)"><rect width="188" height="44" rx="8" fill="#A970FF" fill-opacity=".12" stroke="#A970FF" stroke-opacity=".55"/><text x="18" y="28" fill="#E9D5FF">MISSION-FIRST</text></g>
+ <g transform="translate(282 490)"><rect width="196" height="44" rx="8" fill="#22D3EE" fill-opacity=".09" stroke="#22D3EE" stroke-opacity=".5"/><text x="18" y="28" fill="#67E8F9">PROOF-GATED</text></g>
+ <g transform="translate(492 490)"><rect width="218" height="44" rx="8" fill="#4ADE80" fill-opacity=".08" stroke="#4ADE80" stroke-opacity=".46"/><text x="18" y="28" fill="#86EFAC">RECOVERY-AWARE</text></g>
 </g>
-
-<text x="88" y="625" fill="#777188" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="17">ANDROID / TERMUX  ·  LINUX  ·  macOS  ·  WINDOWS</text>
-<text x="88" y="666" fill="#A970FF" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="17">v0.5.0-alpha.26  /  MISSION RUNTIME V1</text>
-
-<!-- terminal -->
-<g transform="translate(870,90)">
-  <rect width="642" height="570" rx="24" fill="#050509" stroke="#353042" stroke-width="2"/>
-  <rect width="642" height="54" rx="24" fill="#111019"/>
-  <rect y="30" width="642" height="24" fill="#111019"/>
-  <circle cx="28" cy="27" r="7" fill="#FB7185"/><circle cx="52" cy="27" r="7" fill="#FBBF24"/><circle cx="76" cy="27" r="7" fill="#4ADE80"/>
-  <text x="110" y="34" fill="#777188" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14">nexus-forge  /  workspace</text>
-  <text x="28" y="91" fill="#C084FC" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="16">◆ NEXUS FORGE</text>
-  <text x="488" y="91" fill="#4ADE80" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="16">● ONLINE</text>
-  <text x="28" y="129" fill="#777188" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14">ORIENT  ›  PLAN  ›  ACT  ›  VERIFY  ›  REPORT</text>
-  <line x1="28" y1="150" x2="614" y2="150" stroke="#292532"/>
-  <text x="28" y="192" fill="#67E8F9" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15">REQUEST</text>
-  <text x="120" y="192" fill="#F5F2FF" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15">map the repository and harden the release</text>
-  <text x="28" y="235" fill="#C084FC" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15">FOCUS</text>
-  <text x="120" y="235" fill="#F5F2FF" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15">verify package boundaries and CI</text>
-  <text x="28" y="278" fill="#FBBF24" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15">CRITIC</text>
-  <text x="120" y="278" fill="#F5F2FF" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15">approved · evidence gate required</text>
-  <text x="28" y="321" fill="#22D3EE" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15">TOOL</text>
-  <text x="120" y="321" fill="#F5F2FF" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15">repository.map → 248 files indexed</text>
-  <text x="28" y="364" fill="#4ADE80" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15">VERIFY</text>
-  <text x="120" y="364" fill="#F5F2FF" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15">tests passed · archive verified</text>
-  <rect x="28" y="405" width="586" height="104" rx="14" fill="url(#glass)" stroke="#A970FF" stroke-opacity="0.32"/>
-  <text x="48" y="439" fill="#C084FC" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14">EVIDENCE REPORT</text>
-  <text x="48" y="469" fill="#D6D3E0" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14">131 checks observed  ·  0 critical failures</text>
-  <text x="48" y="495" fill="#86EFAC" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14">STATUS  READY FOR REVIEW</text>
-  <text x="28" y="546" fill="#777188" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="13">/brain  /providers  /run  /review  /setup</text>
+<text x="80" y="694" fill="#777188" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="17">ANDROID / TERMUX  ·  LINUX  ·  macOS  ·  WINDOWS</text>
+<text x="80" y="733" fill="#A970FF" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="17">v0.5.0-alpha.31  /  LIVING CONTROL SURFACE</text>
+<!-- semantic terminal -->
+<g transform="translate(820 78)">
+ <rect width="700" height="650" rx="22" fill="#050509" stroke="#302A3E" stroke-width="2"/>
+ <rect width="700" height="52" rx="22" fill="#100E16"/><rect y="28" width="700" height="24" fill="#100E16"/>
+ <circle cx="28" cy="26" r="7" fill="#FB7185"/><circle cx="52" cy="26" r="7" fill="#FBBF24"/><circle cx="76" cy="26" r="7" fill="#4ADE80"/>
+ <text x="106" y="33" fill="#777188" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14">nexus / mission-control</text>
+ <text x="28" y="86" fill="#C084FC" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15" font-weight="700">NEXUS // MISSION α.31</text>
+ <text x="535" y="86" fill="#FBBF24" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15">DESIGNING EXECUTION</text>
+ <text x="28" y="119" fill="#8D879C" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="13">MISSION  release-system   ACCESS  STRICT   LINK  READY</text>
+ <text x="28" y="151" fill="#4ADE80" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="13">OK ORIENT</text><text x="130" y="151" fill="#FBBF24" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="13">> PLAN</text><text x="222" y="151" fill="#5F596B" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="13">ACT  VERIFY  REFLECT  REPORT</text>
+ <text x="28" y="205" fill="#FBBF24" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14" font-weight="700">› REQUEST // SENT</text>
+ <text x="28" y="234" fill="#FBBF24" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14">  Prepare a verified public release and recovery plan.</text>
+ <text x="28" y="286" fill="#C084FC" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14" font-weight="700">● NEXUS // THINKING</text>
+ <text x="28" y="315" fill="#C084FC" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14">  └ Building the work graph, proof obligations, and fallback path.</text>
+ <text x="28" y="380" fill="#C084FC" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14" font-weight="700">UPDATE TODOS</text>
+ <text x="28" y="414" fill="#F5F2FF" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14">✓ Contract the requested outcome</text>
+ <text x="28" y="446" fill="#67E8F9" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14">◌ Execute the active focus safely</text>
+ <text x="28" y="478" fill="#86EFAC" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14">□ Satisfy fresh verification evidence</text>
+ <text x="28" y="510" fill="#FBBF24" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14">LIVE WORK LOG  ·  provider · tools · proof</text>
+ <text x="28" y="570" fill="#C084FC" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14" font-weight="700">COMMAND DECK // STEER</text>
+ <text x="28" y="602" fill="#F5F2FF" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="14">> Ask, steer, queue, or open a control surface…</text>
+ <text x="28" y="630" fill="#777188" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12">NEXUS reports uncertainty · important changes remain reviewable</text>
 </g>
 </svg>

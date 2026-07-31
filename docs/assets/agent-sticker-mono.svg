@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="NEXUS Operator Core monochrome sticker">
+<g fill="none" stroke="#F8F7FF" stroke-width="22" stroke-linejoin="round">
+<path d="M304 204 420 120h184l116 84 74 132v286L716 760 604 838H420l-112-78-78-138V336Z"/>
+<path d="M350 298h324l58 74v208l-58 74H350l-58-74V372Z"/>
+<path d="M382 390h92l36 28-36 28h-92l-34-28Z" fill="#F8F7FF"/>
+<path d="M642 390h-92l-36 28 36 28h92l34-28Z" fill="#F8F7FF"/>
+<circle cx="512" cy="530" r="64"/><path d="m512 484 46 46-46 46-46-46Z" fill="#F8F7FF"/>
+<path d="M416 620h192" stroke-linecap="round"/>
+<path d="M512 120V60" stroke-linecap="round"/><path d="m512 40 30 30-30 30-30-30Z"/>
+<path d="M230 404 136 350l-60 44 92 86M794 404l94-54 60 44-92 86M300 692l-98 62-8 86 114-46M724 692l98 62 8 86-114-46"/>
+</g>
+</svg>

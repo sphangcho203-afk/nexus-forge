@@ -10,6 +10,7 @@ import (
 )
 
 var (
+	clockNow  = time.Now
 	clockOnce sync.Once
 	clockLoc  *time.Location
 	clockName string
@@ -45,7 +46,7 @@ func detectClock() {
 
 func localNow() time.Time {
 	clockOnce.Do(detectClock)
-	return time.Now().In(clockLoc)
+	return clockNow().In(clockLoc)
 }
 
 func clockZone() string {

@@ -17,7 +17,7 @@ def _write_fake_codex(path: Path) -> Path:
     executable = path / "codex"
     executable.write_text(
         """#!/usr/bin/env python3
-import json, sys
+import json, pathlib, sys
 args = sys.argv[1:]
 if args == ['--version']:
     print('codex-cli 9.9.9')
@@ -26,6 +26,12 @@ elif args[:2] == ['login', 'status']:
 elif args and args[0] == 'login':
     print('Official login flow')
 elif args and args[0] == 'exec':
+    pathlib.Path(sys.argv[0] + '.argv').write_text(json.dumps(args), encoding='utf-8')
+    stdin_text = sys.stdin.read()
+    pathlib.Path(sys.argv[0] + '.stdin').write_text(stdin_text, encoding='utf-8')
+    if not args or args[-1] != '-':
+        print('expected forced stdin prompt marker', file=sys.stderr)
+        sys.exit(3)
     print(json.dumps({'type':'thread.started','thread_id':'thread_alpha14'}))
     print(json.dumps({'type':'item.completed','item':{'type':'reasoning','text':'private scratch'}}))
     print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':'Bridge task complete.'}}))
@@ -91,6 +97,33 @@ async def test_codex_bridge_detects_runs_and_maps_session(tmp_path: Path, monkey
     assert store.get("nexus_session", "codex") == "thread_alpha14"
     assert "private scratch" not in result.output
     assert any(event.get("kind") == "text" for event in events)
+    assert json.loads((bin_dir / "codex.argv").read_text(encoding="utf-8"))[-1] == "-"
+    assert (bin_dir / "codex.stdin").read_text(encoding="utf-8") == "Fix the test"
+    assert result.metadata["promptTransport"] == "stdin"
+
+
+@pytest.mark.asyncio
+async def test_codex_resume_uses_forced_stdin_and_closes_the_stream(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    _write_fake_codex(bin_dir)
+    monkeypatch.setenv("PATH", str(bin_dir) + os.pathsep + os.environ.get("PATH", ""))
+    store = BridgeSessionStore(tmp_path / "state" / "bridge-sessions.json")
+    store.set("nexus_session", "codex", "thread_existing")
+    manager = AgentBridgeManager(tmp_path, store, timeout_seconds=5)
+
+    result = await manager.run(
+        "codex",
+        "Continue the verified mission",
+        nexus_session_id="nexus_session",
+    )
+
+    argv = json.loads((bin_dir / "codex.argv").read_text(encoding="utf-8"))
+    assert argv[-3:] == ["resume", "thread_existing", "-"]
+    assert (bin_dir / "codex.stdin").read_text(encoding="utf-8") == "Continue the verified mission"
+    assert result.output == "Bridge task complete."
 
 
 @pytest.mark.asyncio

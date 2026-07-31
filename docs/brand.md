@@ -35,16 +35,20 @@ Use dark surfaces, restrained glows, fine borders, system diagrams, and purposef
 
 ## Logo
 
-- `docs/assets/logo-mark.svg` is the primary icon.
+The primary mark is the **Forge Sigil**: an octagonal engineering frame, a hard-edged N rail, a central verification core, and four controlled anchor points. It is designed to remain recognizable without glow and at small terminal or repository-avatar sizes.
+
+- `docs/assets/logo-mark.svg` is the primary full-color icon.
+- `docs/assets/logo-mark-mono.svg` is the one-color fallback.
 - `docs/assets/hero.svg` is the repository hero and visual reference.
 - Maintain clear space equal to one quarter of the mark width.
+- Use crisp edges and restrained lighting. The geometry, not a blur effect, must carry the identity.
 - Do not distort, rotate, recolor with unrelated palettes, or place the mark on visually noisy imagery.
 
 ## Naming rules
 
 - Use **NEXUS FORGE** for public product and repository branding.
 - Use **NEXUS** inside the terminal interface and command language.
-- Use **Cognitive Core v3** only for the current architecture protocol.
+- Use **Cognitive Kernel v4** only for the current architecture protocol.
 - Provider names describe compatibility. They do not imply partnership or endorsement.
 
 ## Product proof hierarchy

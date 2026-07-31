@@ -17,10 +17,10 @@ import (
 )
 
 const (
-	ProtocolVersion   = "0.8"
-	ReleaseVersion    = "0.5.0-alpha.26"
-	CommandSchema     = "4c3d786db02e88bebaaf222b1b0bce63a301f30958cd9c9e788adb086cbd385e"
-	ComponentContract = "nexus-component-contract-v3"
+	ProtocolVersion   = "1.1"
+	ReleaseVersion    = "0.5.0-alpha.31"
+	CommandSchema     = "a9e1b918b16e3201b48483b4d2b8c7b39a087c66c7d94a4e3f7e3e7a729516b6"
+	ComponentContract = "nexus-component-contract-v8"
 )
 
 type Event struct {
@@ -67,15 +67,18 @@ type callResult struct {
 }
 
 type Client struct {
-	cmd       *exec.Cmd
-	stdin     io.WriteCloser
-	writeMu   sync.Mutex
-	pendingMu sync.Mutex
-	pending   map[uint64]chan callResult
-	events    chan Event
-	errors    chan error
-	done      chan struct{}
-	nextID    atomic.Uint64
+	cmd        *exec.Cmd
+	stdin      io.WriteCloser
+	writeMu    sync.Mutex
+	pendingMu  sync.Mutex
+	pending    map[uint64]chan callResult
+	events     chan Event
+	errors     chan error
+	done       chan struct{}
+	doneOnce   sync.Once
+	eventsOnce sync.Once
+	stdinOnce  sync.Once
+	nextID     atomic.Uint64
 }
 
 type StartOptions struct {
@@ -140,6 +143,20 @@ func Start(ctx context.Context, options StartOptions) (*Client, error) {
 	}
 	go client.readLoop(stdout)
 	go client.waitLoop()
+	go func() {
+		select {
+		case <-ctx.Done():
+			client.closeStdin()
+			select {
+			case <-client.done:
+			case <-time.After(750 * time.Millisecond):
+				if client.cmd.Process != nil {
+					_ = client.cmd.Process.Kill()
+				}
+			}
+		case <-client.done:
+		}
+	}()
 	return client, nil
 }
 
@@ -148,6 +165,11 @@ func (c *Client) Errors() <-chan error  { return c.errors }
 func (c *Client) Done() <-chan struct{} { return c.done }
 
 func (c *Client) Call(ctx context.Context, method string, params any, out any) error {
+	select {
+	case <-c.done:
+		return errors.New("nexus core stopped")
+	default:
+	}
 	id := c.nextID.Add(1)
 	responseCh := make(chan callResult, 1)
 	c.pendingMu.Lock()
@@ -161,6 +183,13 @@ func (c *Client) Call(ctx context.Context, method string, params any, out any) e
 		return fmt.Errorf("encode %s request: %w", method, err)
 	}
 	c.writeMu.Lock()
+	select {
+	case <-c.done:
+		c.writeMu.Unlock()
+		c.removePending(id)
+		return errors.New("nexus core stopped")
+	default:
+	}
 	_, writeErr := c.stdin.Write(append(encoded, '\n'))
 	c.writeMu.Unlock()
 	if writeErr != nil {
@@ -281,11 +310,12 @@ func (c *Client) Cancel(ctx context.Context, taskID string) error {
 func (c *Client) Shutdown(ctx context.Context) error {
 	var result map[string]any
 	err := c.Call(ctx, "shutdown", map[string]any{}, &result)
-	_ = c.stdin.Close()
+	c.closeStdin()
 	return err
 }
 
 func (c *Client) readLoop(reader io.Reader) {
+	defer c.closeEvents()
 	scanner := bufio.NewScanner(reader)
 	buffer := make([]byte, 64*1024)
 	scanner.Buffer(buffer, 4*1024*1024)
@@ -368,22 +398,35 @@ func (r *rawReader) Read(p []byte) (int, error) {
 
 func (c *Client) waitLoop() {
 	err := c.cmd.Wait()
-	select {
-	case <-c.done:
-		return
-	default:
-		close(c.done)
-	}
+	c.closeDone()
 	if err != nil {
 		c.emitError(fmt.Errorf("nexus core exited: %w", err))
 	}
 	c.pendingMu.Lock()
 	for id, responseCh := range c.pending {
-		responseCh <- callResult{err: errors.New("nexus core stopped")}
+		select {
+		case responseCh <- callResult{err: errors.New("nexus core stopped")}:
+		default:
+		}
 		delete(c.pending, id)
 	}
 	c.pendingMu.Unlock()
-	close(c.events)
+}
+
+func (c *Client) closeDone() {
+	c.doneOnce.Do(func() { close(c.done) })
+}
+
+func (c *Client) closeEvents() {
+	c.eventsOnce.Do(func() { close(c.events) })
+}
+
+func (c *Client) closeStdin() {
+	c.stdinOnce.Do(func() {
+		c.writeMu.Lock()
+		defer c.writeMu.Unlock()
+		_ = c.stdin.Close()
+	})
 }
 
 func (c *Client) removePending(id uint64) {
@@ -747,6 +790,43 @@ func (c *Client) RespondPermission(ctx context.Context, approvalID, decision, no
 		"decision":   decision,
 		"note":       note,
 	}, &result)
+}
+
+func (c *Client) RespondMissionApproval(ctx context.Context, approvalID, decision, note string) error {
+	var result map[string]any
+	return c.Call(ctx, "mission.approval.respond", map[string]any{
+		"approvalId": approvalID,
+		"decision":   decision,
+		"note":       note,
+	}, &result)
+}
+
+func (c *Client) GetMission(ctx context.Context, missionID string) (map[string]any, error) {
+	var result map[string]any
+	err := c.Call(ctx, "mission.get", map[string]any{"missionId": missionID}, &result)
+	return result, err
+}
+
+func (c *Client) MissionEvents(ctx context.Context, missionID string, limit int) ([]map[string]any, error) {
+	var result struct {
+		Events []map[string]any `json:"events"`
+	}
+	err := c.Call(ctx, "mission.events", map[string]any{"missionId": missionID, "limit": limit}, &result)
+	return result.Events, err
+}
+
+func (c *Client) ListSkills(ctx context.Context) ([]map[string]any, error) {
+	var result struct {
+		Skills []map[string]any `json:"skills"`
+	}
+	err := c.Call(ctx, "skill.list", map[string]any{}, &result)
+	return result.Skills, err
+}
+
+func (c *Client) RunSkill(ctx context.Context, skillID string, approved bool) (map[string]any, error) {
+	var result map[string]any
+	err := c.Call(ctx, "skill.run", map[string]any{"skillId": skillID, "approved": approved}, &result)
+	return result, err
 }
 
 func (c *Client) ListSessions(ctx context.Context, limit int) ([]map[string]any, error) {

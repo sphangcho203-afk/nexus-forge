@@ -12,6 +12,10 @@ class AgentManifest:
     doctrine: tuple[str, ...]
     tool_priorities: tuple[str, ...]
     deliverables: tuple[str, ...]
+    exclusions: tuple[str, ...] = ()
+    permission_scopes: tuple[str, ...] = ("read_workspace",)
+    max_parallel: int = 1
+    handoff_conditions: tuple[str, ...] = ()
 
     @property
     def prompt(self) -> str:
@@ -27,6 +31,10 @@ class AgentManifest:
             "doctrine": list(self.doctrine),
             "toolPriorities": list(self.tool_priorities),
             "deliverables": list(self.deliverables),
+            "exclusions": list(self.exclusions),
+            "permissionScopes": list(self.permission_scopes),
+            "maxParallel": self.max_parallel,
+            "handoffConditions": list(self.handoff_conditions),
         }
 
 

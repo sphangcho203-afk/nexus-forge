@@ -1,49 +1,49 @@
-# NEXUS FORGE 0.5.0-alpha.26 — Canonical Mission Runtime
+# NEXUS FORGE 0.5.0-alpha.31 — Living Control Surface
 
-Alpha.26 is the first implementation release of the NEXUS 1.0 foundation reset.
-It replaces fragmented runtime interpretation with one durable, replayable
-mission state.
+Alpha.31 is the recovery and experience release produced from the first sustained physical Termux testing cycle. It repairs the native-process failure boundary and rebuilds the visible product so NEXUS presents engineering state as an intelligible mission timeline rather than a raw transcript or static dashboard.
 
-## Added
+## Living mission experience
 
-- Append-only JSONL mission ledgers.
-- SHA-256 event hash chaining and strict sequence validation.
-- Deterministic `MissionState` reducer and replay.
-- Mission lifecycle, phase, provider health, focus, work graph, tool, evidence,
-  permission, recovery, and report state.
-- `mission.list`, `mission.get`, and `mission.events` RPC methods.
-- `mission.state` snapshots after persisted runtime events.
-- Compact native snapshots that expose current mission state without
-  rebroadcasting the complete activity, evidence, and tool history.
-- Native Mission surface showing mission ID, status, progress, provider health,
-  focus, work item, and ledger revision.
-- Mission restart, replay, tamper, quota, and permission regressions.
+- Replace repeated rectangular transcript cards with a semantic timeline for requests, NEXUS reasoning summaries, tools, observations, verification, recovery, and final reports.
+- Add a distinct **Mission Home** before the first command, including the Operator Core, active route, workspace, control mode, memory state, recent missions, and useful launch actions.
+- Replace generic `Working…` placeholders with state-derived language such as **Understanding mission**, **Designing execution**, **Executing controlled work**, **Proving the result**, and **Recovering intelligently**.
+- Add live todo, focus, proof, control, and recent-signal sections during active work.
+- Rebuild the mobile Command Deck and wide-layout execution rails around the same canonical mission state.
 
-## Changed
+## Live time and motion
 
-- Protocol version: `0.8`.
-- Component contract: `nexus-component-contract-v3`.
-- The mobile masthead is now `NEXUS // MISSION` rather than a generic command
-  shell label.
-- Active mission rendering is driven by canonical core state.
-- Cognitive events now include work-graph snapshots required by mission replay.
-- Provider token-stream fragments remain live UI events but are excluded from
-  the durable mission ledger.
+- Render local time with seconds on native mobile, native desktop, and the Python recovery surface.
+- Force a native redraw when the local second changes, even while the mission is idle.
+- Keep motion meaningful: active work animates; completed, blocked, and idle states remain calm and readable.
 
-## Reliability boundary
+## Supervised native recovery
 
-The ledger validates stored state, but Alpha.26 does not yet implement the full
-NEXUS 1.0 branching workflow engine or multi-agent write locking. Those remain
-tracked architecture epics.
+- Replace native `execve` handoff with a supervised process launch.
+- Restore alternate-screen, cursor, colour, and terminal mode after an abnormal native exit.
+- Open the Python recovery surface automatically with the same workspace, configuration, providers, sessions, and memory.
+- Handle SIGINT, SIGTERM, and SIGQUIT through controlled context cancellation instead of exposing an unhandled Go goroutine/register dump.
+- Make protocol completion, event-stream closure, pending calls, and stdin shutdown independently idempotent.
 
-## Verification
+## Operator Core identity
 
-The release is accepted only after:
+- Add an original NEXUS Operator Core terminal avatar.
+- Add colour and monochrome GitHub sticker assets.
+- Update the repository hero and social preview for the living control-surface release.
+- Keep the identity functional: the Operator Core anchors Mission Home and recovery rather than behaving as decorative clip art.
 
-- the complete Python suite passes;
-- the complete Go suite passes;
-- Go race and vet checks pass;
-- mission replay and tamper tests pass;
-- packaged wheel and ZIP installation succeed;
-- Linux native protocol smoke succeeds;
-- Android ARM64 and all desktop binaries are rebuilt from the same source.
+## Existing reliability retained
+
+Alpha.31 includes the Alpha.30 Codex stdin transport repair. Initial and resumed Codex prompts are sent through an explicitly closed stdin stream, preventing the official CLI from waiting for additional input under Termux/proot.
+
+## Release identity
+
+- Display version: `0.5.0-alpha.31`
+- Python package: `0.5.0a31`
+- RPC protocol: `1.1`
+- Component contract: `nexus-component-contract-v8`
+- Cognitive protocol: `NEXUS_COGNITIVE_KERNEL_V4`
+- Launch-readiness protocol: `NEXUS_LAUNCH_READINESS_V1`
+
+## Honest boundary
+
+The native lifecycle, fallback path, renderer, and packaged release are tested on the host and through deterministic process fixtures. A final physical Termux interaction pass remains required before the release is described as device-certified. Provider intelligence, quota, authentication, and network availability remain owned by the selected provider.

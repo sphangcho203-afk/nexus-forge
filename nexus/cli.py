@@ -30,7 +30,11 @@ from nexus.providers.base import Message
 from nexus.providers.catalogue import ModelCatalogue
 from nexus.providers.registry import ProviderRegistry
 from nexus.runtime.planner import Planner
+from nexus.runtime.intelligence import analyse_task
+from nexus.permissions.mission_approval import assess_mission
 from nexus.runtime.health import repair_local_state, run_health_checks
+from nexus.runtime.evaluation import run_evaluation
+from nexus.runtime.launch_readiness import run_launch_readiness
 from nexus.runtime.support import build_support_bundle
 from nexus.sessions.manager import SessionManager
 from nexus.setup import (
@@ -192,6 +196,25 @@ def run_task(
     credentials = CredentialStore()
     provider, model = choose(config, provider, model)
     console = ctx_console(plain, no_animation)
+    profile = analyse_task(task, ceiling=max(config.agent.max_iterations, 18))
+    mission_scope = assess_mission(task, profile)
+    if mission_scope.requires_approval and not auto_approve:
+        if json_output or not sys.stdin.isatty():
+            typer.echo(json.dumps({
+                "status": "approval_required",
+                "scale": mission_scope.scale.value,
+                "risk": mission_scope.risk,
+                "changeSurface": mission_scope.change_surface,
+                "message": "Large missions require explicit approval. Re-run interactively or pass --auto-approve.",
+            }), err=not json_output)
+            raise typer.Exit(64)
+        typer.echo(f"Mission checkpoint: {mission_scope.scale.value.upper()} · {mission_scope.risk.upper()} risk")
+        typer.echo(f"Change surface: {mission_scope.change_surface}")
+        for reason in mission_scope.reasons:
+            typer.echo(f"- {reason}")
+        if not typer.confirm("Approve this mission?", default=False):
+            typer.echo("Mission denied before provider execution.")
+            raise typer.Exit(64)
     _, _, _, orchestrator = build_runtime(config, Path.cwd(), provider, model, approver, credentials)
     if not json_output:
         console.banner(__version__, provider, model, str(Path.cwd()))
@@ -370,23 +393,60 @@ def brain(json_output: bool = typer.Option(False, "--json")):
     """Inspect the provider-independent cognitive core and loop policy."""
     config = load_config()
     payload = {
-        "protocol": "NEXUS_COGNITIVE_CORE_V3",
+        "protocol": "NEXUS_COGNITIVE_KERNEL_V4",
         "mode": config.agent.brain_mode,
         "maxCycles": config.agent.max_iterations,
         "maxRepairs": config.agent.max_repairs,
         "noProgressLimit": config.agent.no_progress_limit,
-        "loop": ["ORIENT", "DECOMPOSE", "DECIDE", "ACT", "OBSERVE", "VERIFY", "REFLECT", "RECOVER", "REPORT"],
-        "gates": ["registered tools", "workspace permissions", "observed evidence", "independent verification", "no-progress detection"],
-        "providerRole": "Propose one next action; NEXUS owns state, execution, evidence, and completion.",
+        "loop": ["INTAKE", "CONTRACT", "MODEL", "DECOMPOSE", "SELECT", "CRITIC", "ACT", "OBSERVE", "VERIFY", "REFLECT", "RECOVER", "REPORT"],
+        "gates": ["task contract", "registered tools", "workspace permissions", "evidence ledger", "independent verification", "no-progress detection"],
+        "providerRole": "Propose actions; NEXUS owns canonical state, strategy, workflow, permissions, criticism, evidence, recovery, and completion.",
     }
     if json_output:
         typer.echo(json.dumps(payload, indent=2))
         return
-    typer.echo("NEXUS COGNITIVE CORE V3")
+    typer.echo("NEXUS COGNITIVE KERNEL V4")
     typer.echo(f"Mode: {payload['mode']} · cycles: {payload['maxCycles']} · repairs: {payload['maxRepairs']}")
     typer.echo("Loop: " + " > ".join(payload["loop"]))
     typer.echo("Provider: " + payload["providerRole"])
     typer.echo("Gates: " + ", ".join(payload["gates"]))
+
+
+@app.command()
+def evaluate(json_output: bool = typer.Option(False, "--json")):
+    """Run deterministic control-plane benchmarks without provider usage."""
+    report = run_evaluation()
+    if json_output:
+        typer.echo(report.to_json())
+    else:
+        table = Table("Benchmark", "Status", "Detail")
+        for item in report.results:
+            table.add_row(item.id, "pass" if item.passed else "fail", item.detail)
+        NexusConsole().console.print(table)
+        typer.echo(f"Control score: {report.passed}/{len(report.results)} ({report.score:.0%})")
+        typer.echo("Boundary: this validates NEXUS control logic, not external model intelligence.")
+    if report.failed:
+        raise typer.Exit(1)
+
+
+@app.command("launch-check")
+def launch_check(
+    path: Path = typer.Option(Path.cwd(), "--path", help="Workspace to validate"),
+    json_output: bool = typer.Option(False, "--json"),
+):
+    """Run the installed-runtime release gates and print honest launch blockers."""
+    report = run_launch_readiness(path)
+    if json_output:
+        typer.echo(json.dumps(report.to_dict(), indent=2))
+    else:
+        table = Table("Gate", "Status", "Detail", "Action")
+        for gate in report.gates:
+            table.add_row(gate.label, gate.status, gate.detail, gate.action)
+        NexusConsole().console.print(table)
+        typer.echo(f"Launch status: {report.status.upper()} · score {report.score:.0%}")
+        typer.echo("Boundary: third-party providers and untested physical devices are not silently certified.")
+    if report.blocked:
+        raise typer.Exit(1)
 
 
 @app.command()

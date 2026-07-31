@@ -45,7 +45,7 @@ def test_stdio_rpc_vertical_slice(tmp_path: Path):
         proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": client_initialize_params("test-client")}) + "\n")
         proc.stdin.flush()
         response, seen = _read_until(proc, lambda p: p.get("id") == 1)
-        assert response["result"]["protocolVersion"] == "0.8"
+        assert response["result"]["protocolVersion"] == "1.1"
         assert any(item.get("params", {}).get("type") == "core.ready" for item in seen)
 
         proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "session.create", "params": {"provider": "mock", "model": "nexus-mock"}}) + "\n")

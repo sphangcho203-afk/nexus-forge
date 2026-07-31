@@ -1,78 +1,72 @@
-# NEXUS 0.5.0-alpha.26 Build Report
+# NEXUS 0.5.0-alpha.31 Build Report
 
 ## Release identity
 
-- Display release: `0.5.0-alpha.26`
-- Python package: `0.5.0a26`
-- Cognitive protocol: `NEXUS_COGNITIVE_CORE_V3`
-- Mission schema: `1`
-- RPC protocol: `0.8`
-- Component contract: `nexus-component-contract-v3`
-- Command schema: `4c3d786db02e88bebaaf222b1b0bce63a301f30958cd9c9e788adb086cbd385e`
-- Wheel: `nexus_termux_agent-0.5.0a26-py3-none-any.whl`
-- Wheel SHA-256: `d1b0bc2a0642013c8d3ba43604c7b8bbbbdb9c9793fde3935813fb7b1953de31`
+- Display release: `0.5.0-alpha.31`
+- Python package: `0.5.0a31`
+- Cognitive protocol: `NEXUS_COGNITIVE_KERNEL_V4`
+- RPC protocol: `1.1`
+- Component contract: `nexus-component-contract-v8`
+- Wheel: `nexus_termux_agent-0.5.0a31-py3-none-any.whl`
+
+## Release objective
+
+Alpha.31 turns the NEXUS control surface into a living mission experience and removes the native process as a single unrecoverable point of failure. The native renderer and Python recovery surface now share semantic state language, live time, Mission Home, Command Deck behaviour, and a recognizable Operator Core identity.
 
 ## Verification results
 
 | Check | Result |
 |---|---:|
-| Python test suite | **141 passed** |
-| Go test suite | **64 passed** |
+| Python test suite | **166 passed** |
+| Go test suite | **75 passed** |
 | Go race detector | **passed** |
 | Go vet | **passed** |
-| Python compileall | **passed** |
-| Mission deterministic replay | **passed** |
-| Mission event tamper detection | **passed** |
-| Provider quota state transition | **passed** |
-| Permission wait/resume state | **passed** |
-| Mission RPC vertical slice | **passed** |
-| Transient model-delta exclusion | **passed** |
-| Compact native mission snapshot | **passed** |
-| Native mission render regression | **passed** |
+| Native process lifecycle regressions | **passed** |
+| Supervised Python fallback regressions | **passed** |
+| Native mobile Mission Home rendering | **passed** |
+| Semantic active-mission timeline | **passed** |
+| Live seconds redraw contract | **passed** |
+| Codex closed-stdin initial transport | **passed** |
+| Codex closed-stdin resume transport | **passed** |
 | Core/native component integrity | **verified** |
+| Deterministic control evaluation | **8/8 passed** |
 | Health system | **21 checks passed** |
-| Native protocol smoke | **passed** |
+| Native Linux version marker | **passed** |
 | Wheel build | **passed** |
+| Final archive clean installation | **passed** |
+| Installed mock engineering mission | **completed** |
+| Supervised packaged fallback | **passed** |
+| Archive integrity | **305 unique entries; no CRC errors** |
 
 ## Native build matrix
 
-| Target | Artifact | Bytes |
-|---|---|---:|
-| Android ARM64 | `bin/nexus-ui-android-arm64` | 3,604,801 |
-| Linux AMD64 | `bin/nexus-ui-linux-amd64` | 3,367,064 |
-| Linux ARM64 | `bin/nexus-ui-linux-arm64` | 3,342,488 |
-| macOS AMD64 | `bin/nexus-ui-darwin-amd64` | 3,386,368 |
-| macOS ARM64 | `bin/nexus-ui-darwin-arm64` | 3,314,098 |
-| Windows AMD64 | `bin/nexus-ui-windows-amd64.exe` | 3,508,736 |
-| Windows ARM64 | `bin/nexus-ui-windows-arm64.exe` | 3,347,456 |
+| Target | Artifact |
+|---|---|
+| Android/Termux ARM64 | `bin/nexus-ui-android-arm64` |
+| Linux AMD64 | `bin/nexus-ui-linux-amd64` |
+| Linux ARM64 | `bin/nexus-ui-linux-arm64` |
+| macOS AMD64 | `bin/nexus-ui-darwin-amd64` |
+| macOS ARM64 | `bin/nexus-ui-darwin-arm64` |
+| Windows AMD64 | `bin/nexus-ui-windows-amd64.exe` |
+| Windows ARM64 | `bin/nexus-ui-windows-arm64.exe` |
 
-The Linux AMD64 binary executed locally and returned the exact marker
-`0.5.0-alpha.26`. Other targets were cross-compiled from the same Go source.
-A physical Android/Termux run remains the final interaction checkpoint.
+The Linux AMD64 binary is executed during release validation. Other targets are cross-compiled from the same Go source. Cross-compilation is not represented as physical-device certification.
 
-## Alpha.26 foundation coverage
+## Process and protocol boundary
 
-Tests verify:
-
-- mission ledgers begin with exactly one `mission.created` event;
-- event sequences are monotonic and contiguous;
-- every event hash includes the previous event hash;
-- altered event data is rejected during replay;
-- identical event streams produce identical canonical state;
-- provider quota failures become blocked, quota-limited mission state;
-- permission requests pause the mission and resolution resumes it;
-- completed missions reach 100 percent and a terminal status;
-- `mission.get` and `mission.events` expose validated state and history;
-- streamed `model.delta` fragments remain transient and never inflate the
-  durable mission ledger;
-- native mission snapshots omit historical activity, evidence bodies, tool
-  logs, and event hashes while preserving current operational state;
-- the Go interface renders mission ID, progress, focus, provider health, and
-  ledger revision from `mission.state` events.
+- The Python launcher supervises the native process instead of replacing itself.
+- A normal native exit remains final.
+- A component mismatch remains blocked.
+- An unexpected native exit restores terminal state and starts the Python recovery surface.
+- The protocol reader exclusively owns event-channel closure.
+- Process waiting owns child completion and pending-call resolution.
+- Done, event, and stdin closures are guarded independently with `sync.Once`.
+- Signals cancel the application context rather than emitting raw runtime dumps.
 
 ## Packaging boundary
 
-The release builder excludes Git metadata, virtual environments, caches, local
-NEXUS state, `.env`, credentials, databases, debug logs, and Python bytecode.
-The final archive is checked separately for CRC integrity, duplicate entries,
-prohibited paths, and checksum consistency.
+The release builder excludes Git history, virtual environments, caches, local NEXUS state, `.env`, credentials, databases, debug logs, compiled Python cache files, and build directories. The final archive is checked for CRC integrity, duplicate entries, prohibited paths, credential-shaped material, and SHA-256 consistency. The packaged wheel is then installed into an isolated home before component, health, evaluation, fallback, and mock-mission checks are repeated.
+
+## Remaining device gate
+
+A real Termux interaction pass must confirm native launch, live clock movement, mission submission, approval, recovery, clean exit, and automatic fallback behaviour. Alpha.31 is not called physically certified until that pass is recorded.

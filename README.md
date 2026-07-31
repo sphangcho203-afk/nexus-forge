@@ -1,5 +1,6 @@
 <p align="center">
-  <img src="docs/assets/logo-mark.svg" width="104" alt="NEXUS FORGE logo">
+  <img src="docs/assets/logo-mark.svg" width="96" alt="NEXUS FORGE logo">
+  <img src="docs/assets/agent-sticker.svg" width="148" alt="NEXUS Operator Core">
 </p>
 
 <p align="center">
@@ -14,14 +15,14 @@
 <p align="center">
   <a href="#quick-start"><strong>Quick start</strong></a>
   · <a href="#system-architecture">Architecture</a>
-  · <a href="#cognitive-core-v3">Cognitive core</a>
+  · <a href="#cognitive-kernel-v4">Cognitive core</a>
   · <a href="#provider-and-agent-bridges">Providers</a>
   · <a href="#command-deck">Commands</a>
   · <a href="RELEASE_NOTES.md">Release notes</a>
 </p>
 
 <p align="center">
-  <img alt="Release" src="https://img.shields.io/badge/release-0.5.0--alpha.26-A970FF?style=for-the-badge&labelColor=0B0A10">
+  <img alt="Release" src="https://img.shields.io/badge/release-0.5.0--alpha.31-A970FF?style=for-the-badge&labelColor=0B0A10">
   <img alt="Python core" src="https://img.shields.io/badge/core-Python-22D3EE?style=for-the-badge&labelColor=0B0A10">
   <img alt="Go interface" src="https://img.shields.io/badge/interface-Go-67E8F9?style=for-the-badge&labelColor=0B0A10">
   <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-4ADE80?style=for-the-badge&labelColor=0B0A10">
@@ -48,6 +49,18 @@ Most agent systems hand a model a prompt and hope the next tool call is sensible
 | Hidden state | Visible focus, progress, observations, and recovery |
 | Provider setup scattered across files | Branded Provider Control with test-before-activate |
 | Interface features may drift from the core | Core/native command-contract verification at launch |
+
+### Alpha.31 — living control surface and supervised recovery
+
+Alpha.31 makes the interface feel alive without hiding the engineering truth:
+
+- **Living mission timeline** — requests, reasoning, tool activity, todos, verification, and recovery appear as a semantic work log rather than raw cards.
+- **Distinct Mission Home** — the Operator Core, route, workspace, control mode, recent missions, and launch actions appear before the first command.
+- **Live time and state** — mobile, desktop, and the Python recovery surface refresh the clock and phase language continuously.
+- **Supervised native recovery** — unexpected native exits restore the terminal and open the recovery surface instead of abandoning the user at a stack dump.
+- **Operator Core identity** — a new terminal avatar and GitHub sticker give NEXUS a recognizable system presence without copying another agent.
+
+Cognitive Kernel v4, durable workflows, provider health, skills, memory, and large-task authorization remain part of the foundation. See [`RELEASE_NOTES.md`](RELEASE_NOTES.md).
 
 ### The product promise
 
@@ -82,16 +95,18 @@ Read the deeper design documents:
 - [`docs/protocol-v0.5.md`](docs/protocol-v0.5.md)
 - [`docs/permissions.md`](docs/permissions.md)
 - [`docs/tools.md`](docs/tools.md)
+- [`docs/LAUNCH_SURFACE_ALPHA29.md`](docs/LAUNCH_SURFACE_ALPHA29.md)
+- [`docs/EXPERIENCE_ALPHA31.md`](docs/EXPERIENCE_ALPHA31.md)
 
 ---
 
-## Canonical Mission Runtime + Cognitive Core v3
+## Canonical Mission Runtime + Cognitive Kernel v4
 
 <p align="center">
-  <img src="docs/assets/cognitive-loop.svg" width="100%" alt="NEXUS Cognitive Core v3 loop">
+  <img src="docs/assets/cognitive-loop.svg" width="100%" alt="NEXUS Cognitive Kernel v4 loop">
 </p>
 
-Alpha.26 adds a hash-chained, append-only mission ledger. The native interface, provider adapters, recovery system, and reports now consume one deterministic `MissionState` instead of reconstructing progress from transcript fragments. A mission can be replayed after restart and audited event by event.
+Alpha.26 introduced the hash-chained, append-only mission ledger. Alpha.28 builds Cognitive Kernel v4 and the durable workflow platform on top of that canonical state. The native interface, provider adapters, recovery system, and reports now consume one deterministic `MissionState` instead of reconstructing progress from transcript fragments. A mission can be replayed after restart and audited event by event.
 
 Every connected provider receives the same structured state:
 
@@ -130,8 +145,11 @@ Each specialist defines a mission, operating doctrine, preferred tools, evidence
 
 ## Product capabilities
 
-### Agent brain
+### Cognitive kernel
 
+- Typed task contracts, world models, proof obligations, and evidence-backed reports
+- Fast, Standard, and Deep strategy profiles
+- Durable dependency workflows with retries and write-scope locks
 - Dependency-aware planning and focus selection
 - Action critic for malformed, repeated, unsupported, or unsafe decisions
 - Explicit observations, progress, reflection, and recovery
@@ -157,6 +175,13 @@ Each specialist defines a mission, operating doctrine, preferred tools, evidence
 - Defensive security analysis scoped to authorized workspaces
 - Checkpoints and rollback before meaningful changes
 
+### Skills, memory, and extension
+
+- Versioned skill manifests with declared steps and permissions
+- Built-in repository-audit and release-readiness skills
+- Working, episodic, semantic, procedural, and preference memory classes
+- Provenance, source references, confidence, visibility, editing, and deletion
+
 ### Reliability
 
 - Canonical mission state reconstructed from a versioned event ledger
@@ -169,6 +194,7 @@ Each specialist defines a mission, operating doctrine, preferred tools, evidence
 - Health, repair, support bundle, and component diagnostics
 - Provider quota, authentication, timeout, permission, environment, and execution failure classification
 - Offline mock path for testing the system without provider usage
+- Launch-readiness gates through `nexus launch-check`
 
 ---
 
@@ -284,16 +310,23 @@ Commands are presented alphabetically in the interface and documentation.
 | `/debug TASK` | Root-cause debugging workflow |
 | `/health` | Local reliability and component diagnostics |
 | `/help` | Search the complete command system |
+| `/changes` | Mission change surface and modified workspace state |
+| `/evidence` | Evidence and verification records for the active mission |
 | `/hub` | Select NEXUS Native, Codex, Claude Code, Cursor, or Hermes |
+| `/mission` | Canonical mission status, strategy, focus, and blockers |
 | `/models` | Live model selector |
-| `/plan TASK` | Create a dependency-aware task graph |
+| `/plan TASK` | Create or inspect a dependency-aware task graph |
 | `/provider` | Inspect or switch the active engine |
 | `/providers` | Add, test, activate, quarantine, restore, or delete providers |
 | `/repair` | Safe local repair and quarantine workflow |
 | `/review TASK` | Evidence-first review workflow |
 | `/run TASK` | Execute the full governed engineering loop |
 | `/setup` | Guided initialization and system configuration |
+| `/skill SKILL` | Review and run a registered skill |
+| `/skills` | Inspect registered skill manifests |
+| `/team` | Specialist assignments and handoff state |
 | `/test TARGET` | Focused testing and regression workflow |
+| `/world` | Observed facts, unknowns, risks, and constraints |
 
 CLI diagnostics:
 
@@ -302,6 +335,7 @@ nexus version
 nexus components
 nexus health
 nexus brain
+nexus evaluate
 nexus auth status
 nexus bridge list --json
 ```
@@ -355,7 +389,7 @@ Each release is expected to pass:
 - Archive integrity and checksum verification
 - Secret and prohibited-file scanning
 
-Exact alpha.26 verification results are recorded in [`BUILD_REPORT.md`](BUILD_REPORT.md).
+Exact alpha.31 verification results are recorded in [`BUILD_REPORT.md`](BUILD_REPORT.md).
 
 ---
 
@@ -382,7 +416,8 @@ NEXUS FORGE is an **active alpha**. The architecture is real, the cross-platform
 - [x] Typed tools, permissions, checkpoints, and evidence gates
 - [x] Termux, Linux, macOS, and Windows release packages
 - [ ] Public CI and automated release attestations
-- [ ] Plugin and tool SDK
+- [x] Initial skill manifest and runner foundation
+- [ ] Public plugin and tool SDK
 - [ ] Rich task-graph and evidence viewers
 - [ ] Expanded local-model lifecycle management
 - [ ] Remote workspace and team mode

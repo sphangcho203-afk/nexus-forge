@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_posix_installer_supports_desktop_and_delegates_termux() -> None:
     text = (ROOT / "install.sh").read_text(encoding="utf-8")
-    assert 'NEXUS_VERSION="0.5.0-alpha.26"' in text
+    assert 'NEXUS_VERSION="0.5.0-alpha.31"' in text
     assert "nexus-ui-${NEXUS_PLATFORM}-${NEXUS_ARCH}" in text
     assert 'exec "$NEXUS_SOURCE_DIR/install-termux.sh"' in text
     assert "Type ACCEPT" not in text
@@ -18,7 +18,7 @@ def test_posix_installer_supports_desktop_and_delegates_termux() -> None:
 
 def test_windows_installer_defers_setup_and_activates_path() -> None:
     text = (ROOT / "install.ps1").read_text(encoding="utf-8")
-    assert '$NexusVersion = "0.5.0-alpha.26"' in text
+    assert '$NexusVersion = "0.5.0-alpha.31"' in text
     assert "nexus-ui-windows-$Arch.exe" in text
     assert "Read-Host \"Type ACCEPT to continue\"" not in text
     assert "agreement accept --yes --source installer" not in text

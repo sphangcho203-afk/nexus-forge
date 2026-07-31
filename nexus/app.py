@@ -18,10 +18,11 @@ def build_runtime(
     model: str,
     approver=None,
     credentials: CredentialStore | None = None,
+    permission_mode: str | None = None,
 ):
     registry = ProviderRegistry(config, credentials)
     router = ProviderRouter(registry, provider, model, config.routing.fallback)
-    permissions = PermissionManager(config.agent.permission_mode, approver)
+    permissions = PermissionManager(permission_mode or config.agent.permission_mode, approver)
     tools = ToolRegistry(workspace, permissions, config.workspace.protect_secrets, config.agent.timeout_seconds)
     sessions = SessionManager(DEFAULT_SESSION_DIR)
     return router, tools, sessions, Orchestrator(

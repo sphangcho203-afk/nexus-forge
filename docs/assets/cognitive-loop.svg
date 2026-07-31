@@ -25,7 +25,7 @@
 </defs>
 
 <rect width="1600" height="390" rx="30" fill="url(#bg)"/><rect width="1600" height="390" rx="30" fill="url(#grid)"/>
-<text x="70" y="70" fill="#F7F4FF" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="34" font-weight="800">COGNITIVE CORE V3</text>
+<text x="70" y="70" fill="#F7F4FF" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="34" font-weight="800">COGNITIVE KERNEL V4</text>
 <text x="70" y="105" fill="#8B8499" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="17">A governed loop with explicit observation, verification, and recovery.</text>
 <path d="M120 220H1480" stroke="#A970FF" stroke-opacity="0.24" stroke-width="4"/>
 <g font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14" font-weight="800" text-anchor="middle">
