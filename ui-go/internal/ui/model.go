@@ -225,6 +225,7 @@ var fallbackCommands = []Command{
 	{Name: "/tools", Description: "Inspect tools, schemas, and risk levels", Category: "workspace"},
 	{Name: "/agents", Description: "Inspect specialist agents", Category: "workspace"},
 	{Name: "/brain", Description: "Inspect the cognitive core, loop, gates, and recovery policy", Category: "workspace"},
+	{Name: "/fabric", Description: "Inspect mission budgets, agent teams, provider circuits, and skill contracts", Category: "mission"},
 	{Name: "/memory", Description: "Inspect persistent memory records", Category: "workspace"},
 	{Name: "/mission", Description: "Open the canonical mission control summary", Category: "mission"},
 	{Name: "/evidence", Description: "Inspect evidence and verification records for the active mission", Category: "mission"},
@@ -269,70 +270,73 @@ var fallbackCommands = []Command{
 }
 
 type Model struct {
-	Version            string
-	Workspace          string
-	WorkspaceKind      string
-	GitBranch          string
-	FileCount          int
-	Provider           string
-	ProviderModel      string
-	Bridge             string
-	BridgeName         string
-	Permission         string
-	SessionID          string
-	TaskID             string
-	MissionID          string
-	MissionStatus      string
-	MissionProgress    int
-	MissionFocusID     string
-	MissionFocus       string
-	MissionRevision    int
-	MissionScale       string
-	MissionRisk        string
-	MissionSurface     string
-	MissionApproval    string
-	MissionStrategy    string
-	MissionWorkCount   int
-	MissionEvidence    int
-	MissionBlockers    int
-	MissionTeamCount   int
-	ProviderHealth     string
-	Phase              string
-	Agent              string
-	Theme              string
-	Motion             string
-	Layout             string
-	Details            bool
-	Composer           []rune
-	Cursor             int
-	Messages           []Message
-	Activities         []Activity
-	Commands           []Command
-	Busy               bool
-	CommandOpen        bool
-	CommandIndex       int
-	Overlay            *Overlay
-	Scroll             int
-	Started            time.Time
-	BootUntil          time.Time
-	BootSteps          []BootStep
-	PhaseChanged       time.Time
-	LastCoreEvent      time.Time
-	BusySince          time.Time
-	LastError          string
-	LastFailure        *FailureInfo
-	LastSubmit         SubmissionInfo
-	LastSideQuestion   string
-	LastSideAnswer     string
-	Notice             *Notice
-	PendingExternal    *protocol.BridgeAction
-	Queue              []SubmissionInfo
-	PendingSteerCancel bool
-	ToolCount          int
-	AgentCount         int
-	AgreementLines     []string
-	SetupComplete      bool
-	Quit               bool
+	Version             string
+	Workspace           string
+	WorkspaceKind       string
+	GitBranch           string
+	FileCount           int
+	Provider            string
+	ProviderModel       string
+	Bridge              string
+	BridgeName          string
+	Permission          string
+	SessionID           string
+	TaskID              string
+	MissionID           string
+	MissionStatus       string
+	MissionProgress     int
+	MissionFocusID      string
+	MissionFocus        string
+	MissionRevision     int
+	MissionScale        string
+	MissionRisk         string
+	MissionSurface      string
+	MissionApproval     string
+	MissionStrategy     string
+	MissionWorkCount    int
+	MissionEvidence     int
+	MissionBlockers     int
+	MissionTeamCount    int
+	MissionBudgetPct    int
+	MissionBudgetTools  int
+	MissionBudgetWrites int
+	ProviderHealth      string
+	Phase               string
+	Agent               string
+	Theme               string
+	Motion              string
+	Layout              string
+	Details             bool
+	Composer            []rune
+	Cursor              int
+	Messages            []Message
+	Activities          []Activity
+	Commands            []Command
+	Busy                bool
+	CommandOpen         bool
+	CommandIndex        int
+	Overlay             *Overlay
+	Scroll              int
+	Started             time.Time
+	BootUntil           time.Time
+	BootSteps           []BootStep
+	PhaseChanged        time.Time
+	LastCoreEvent       time.Time
+	BusySince           time.Time
+	LastError           string
+	LastFailure         *FailureInfo
+	LastSubmit          SubmissionInfo
+	LastSideQuestion    string
+	LastSideAnswer      string
+	Notice              *Notice
+	PendingExternal     *protocol.BridgeAction
+	Queue               []SubmissionInfo
+	PendingSteerCancel  bool
+	ToolCount           int
+	AgentCount          int
+	AgreementLines      []string
+	SetupComplete       bool
+	Quit                bool
 }
 
 func NewModel(workspace, provider, providerModel string, commandSpecs []protocol.CommandSpec) *Model {
@@ -716,6 +720,24 @@ func numericInt(value any) int {
 	}
 }
 
+func numericFloat(value any) float64 {
+	switch typed := value.(type) {
+	case float64:
+		return typed
+	case float32:
+		return float64(typed)
+	case int:
+		return float64(typed)
+	case int64:
+		return float64(typed)
+	case json.Number:
+		parsed, _ := typed.Float64()
+		return parsed
+	default:
+		return 0
+	}
+}
+
 func (m *Model) ApplyEvent(event protocol.Event) {
 	now := localNow()
 	wasBusy := m.Busy
@@ -783,8 +805,18 @@ func (m *Model) ApplyEvent(event protocol.Event) {
 		m.MissionEvidence = numericInt(data["evidenceCount"])
 		m.MissionBlockers = numericInt(data["blockerCount"])
 		if team, ok := data["team"].(map[string]any); ok {
-			if assignments, ok := team["assignments"].(map[string]any); ok {
+			switch assignments := team["assignments"].(type) {
+			case map[string]any:
 				m.MissionTeamCount = len(assignments)
+			case []any:
+				m.MissionTeamCount = len(assignments)
+			}
+		}
+		if budget, ok := data["missionBudget"].(map[string]any); ok {
+			m.MissionBudgetPct = int(numericFloat(budget["utilisation"])*100 + 0.5)
+			if remaining, ok := budget["remaining"].(map[string]any); ok {
+				m.MissionBudgetTools = numericInt(remaining["tool_calls"])
+				m.MissionBudgetWrites = numericInt(remaining["workspace_writes"])
 			}
 		}
 	case "phase.changed":

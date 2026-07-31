@@ -35,6 +35,7 @@ from nexus.permissions.mission_approval import assess_mission
 from nexus.runtime.health import repair_local_state, run_health_checks
 from nexus.runtime.evaluation import run_evaluation
 from nexus.runtime.launch_readiness import run_launch_readiness
+from nexus.runtime.fabric import mission_fabric_report
 from nexus.runtime.support import build_support_bundle
 from nexus.sessions.manager import SessionManager
 from nexus.setup import (
@@ -410,6 +411,29 @@ def brain(json_output: bool = typer.Option(False, "--json")):
     typer.echo("Loop: " + " > ".join(payload["loop"]))
     typer.echo("Provider: " + payload["providerRole"])
     typer.echo("Gates: " + ", ".join(payload["gates"]))
+
+
+@app.command()
+def fabric(json_output: bool = typer.Option(False, "--json")):
+    """Inspect the governed mission fabric: budgets, teams, providers, and skills."""
+    payload = mission_fabric_report()
+    if json_output:
+        typer.echo(json.dumps(payload, indent=2))
+        return
+    typer.echo("NEXUS MISSION FABRIC")
+    typer.echo(f"Protocol: {payload['protocol']} · version: {payload['version']}")
+    typer.echo("Principles:")
+    for item in payload["principles"]:
+        typer.echo(f"- {item}")
+    typer.echo("Profiles:")
+    for name, row in payload["missionProfiles"].items():
+        limits = row["budget"]
+        typer.echo(
+            f"- {name:8} cycles={limits['cycles']} tools={limits['tool_calls']} "
+            f"writes={limits['workspace_writes']} network={limits['network_calls']}"
+        )
+    typer.echo(f"Agents: {len(payload['agents'])} · skills: {len(payload['skills'])}")
+    typer.echo("Provider mesh: circuit-broken fallback with typed recovery states")
 
 
 @app.command()

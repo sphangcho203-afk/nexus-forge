@@ -8,7 +8,7 @@ import (
 
 func alpha33IdleModel() *Model {
 	model := NewModel("/tmp/nexus-forge", "mock", "nexus-mock", nil)
-	model.Version = "0.5.0-alpha.33"
+	model.Version = "0.5.0-alpha.34"
 	model.GitBranch = "main"
 	model.ProviderHealth = "ready"
 	model.FileCount = 217
@@ -41,7 +41,7 @@ func TestAlpha33KeyboardOpenKeepsNEXIAndPromptVisible(t *testing.T) {
 	renderedANSI := Render(model, 72, 36, 0)
 	rendered := stripANSI(renderedANSI)
 	for _, expected := range []string{
-		"NEXUS FORGE // MISSION α.33",
+		"NEXUS FORGE // MISSION α.34",
 		"NEXI // READY",
 		"START A MISSION",
 		"WORKSPACE nexus-forge/main",
@@ -115,7 +115,7 @@ func TestAlpha33ApprovalUsesQuietOperatorIdentityAndScopedChoices(t *testing.T) 
 
 func TestAlpha33RecoveryAndCompletionPreserveEmotionalContinuity(t *testing.T) {
 	recovery := alpha33IdleModel()
-	recovery.MissionID = "mission_alpha33"
+	recovery.MissionID = "mission_alpha34"
 	recovery.MissionEvidence = 4
 	recovery.LastFailure = &FailureInfo{Category: "provider", Message: "route interrupted", Time: time.Now()}
 	recovery.Messages = []Message{{Role: "NEXUS", Status: "FAILED", Text: "The route stopped safely.", Time: time.Now()}}
@@ -127,7 +127,7 @@ func TestAlpha33RecoveryAndCompletionPreserveEmotionalContinuity(t *testing.T) {
 	}
 
 	complete := alpha33IdleModel()
-	complete.MissionID = "mission_alpha33"
+	complete.MissionID = "mission_alpha34"
 	complete.MissionStatus = "completed"
 	complete.Phase = "DONE"
 	complete.MissionProgress = 100

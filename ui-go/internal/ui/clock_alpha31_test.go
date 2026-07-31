@@ -11,7 +11,7 @@ func TestAlpha31IdleClockChangesWithoutMissionActivity(t *testing.T) {
 	defer func() { clockNow = original }()
 
 	model := NewModel("/tmp/nexus-agent", "mock", "nexus-mock", nil)
-	model.Version = "0.5.0-alpha.33"
+	model.Version = "0.5.0-alpha.34"
 	model.SkipBoot()
 
 	first := time.Date(2026, 7, 31, 23, 23, 7, 0, time.Local)

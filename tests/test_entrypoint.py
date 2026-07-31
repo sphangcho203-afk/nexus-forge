@@ -35,7 +35,7 @@ def test_unexpected_native_exit_opens_recovery_surface(tmp_path, monkeypatch):
         lambda _candidates: SimpleNamespace(
             active_native=str(binary),
             status="verified",
-            core_version="0.5.0-alpha.33",
+            core_version="0.5.0-alpha.34",
             native_candidates=[],
         ),
     )

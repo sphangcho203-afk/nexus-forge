@@ -20,6 +20,12 @@ def normalise_action(raw: dict[str, Any], *, default_focus: str | None = None) -
             })
         elif action_type == "final":
             action.setdefault("final", nested.get("answer") or nested.get("content") or "")
+        elif action_type in {"delegate", "handoff"}:
+            action.setdefault("delegate", {
+                "agent": nested.get("agent") or nested.get("to") or nested.get("delegateAgent"),
+                "reason": nested.get("reason") or nested.get("summary") or "Specialist handoff",
+                "workItem": nested.get("workItem") or nested.get("focus"),
+            })
     brain = action.get("brain")
     if not isinstance(brain, dict):
         brain = {}
@@ -29,10 +35,27 @@ def normalise_action(raw: dict[str, Any], *, default_focus: str | None = None) -
         name = str(action["tool"].get("name") or "tool")
         brain.setdefault("expected", f"Observed output from {name} advances or falsifies the current work item")
     action["brain"] = brain
+    if "delegateAgent" in action and "delegate" not in action:
+        action["delegate"] = {
+            "agent": action.get("delegateAgent"),
+            "reason": action.get("delegateReason") or action.get("summary") or "Specialist handoff",
+            "workItem": action.get("workItem") or default_focus,
+        }
     if "tool" in action:
         if not isinstance(action["tool"], dict):
             raise ValidationError("tool must be an object")
         action["tool"].setdefault("arguments", {})
-    if "final" not in action and "tool" not in action:
-        raise ValidationError("Model response contained neither final nor tool")
+    if "delegate" in action:
+        if not isinstance(action["delegate"], dict):
+            raise ValidationError("delegate must be an object")
+        action["delegate"].setdefault("workItem", default_focus)
+        brain.setdefault(
+            "expected",
+            "The selected specialist accepts the focused work item without broadening permissions or write scope",
+        )
+    choices = sum(key in action for key in ("final", "tool", "delegate"))
+    if choices == 0:
+        raise ValidationError("Model response contained neither final, tool, nor delegate")
+    if choices > 1:
+        raise ValidationError("Model response must choose exactly one of final, tool, or delegate")
     return action

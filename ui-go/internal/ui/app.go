@@ -1687,6 +1687,16 @@ func dispatchCommand(
 				m.AddSystem("COGNITIVE CORE", string(encoded))
 			}}
 		}()
+	case "/fabric":
+		go func() {
+			callCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+			defer cancel()
+			status, err := client.FabricStatus(callCtx)
+			results <- asyncResult{err: err, apply: func(m *Model) {
+				encoded, _ := json.MarshalIndent(status, "", "  ")
+				m.AddSystem("MISSION FABRIC", string(encoded))
+			}}
+		}()
 	case "/mission":
 		loadMissionControl(ctx, client, model, "mission", results)
 	case "/evidence":

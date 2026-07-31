@@ -1,7 +1,7 @@
 {
   "schema": "nexus-identity-manifest-v1",
-  "release": "0.5.0-alpha.33",
-  "generated_at": "2026-07-31T21:35:15.301850+00:00",
+  "release": "0.5.0-alpha.34",
+  "generated_at": "2026-07-31T23:01:50.807246+00:00",
   "source": "docs/assets/nexi-operator-source.png",
   "files": {
     "docs/assets/brand/logo-mark-mono.svg": "5ef695e550ab3803b09a561d10a506f7c82564a91e08f82f426306ac8fdfa572",

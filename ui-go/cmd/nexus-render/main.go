@@ -32,7 +32,7 @@ func main() {
 
 func previewModel(state string, now time.Time) *ui.Model {
 	model := ui.NewModel("/data/data/com.termux/files/home/nexus-agent", "bridge", "codex", nil)
-	model.Version = "0.5.0-alpha.33"
+	model.Version = "0.5.0-alpha.34"
 	model.GitBranch = "main"
 	model.FileCount = 217
 	model.ToolCount = 14
@@ -52,7 +52,7 @@ func previewModel(state string, now time.Time) *ui.Model {
 		model.Motion = "off"
 		model.SetBootTrace(now, []ui.BootStep{
 			{ID: "CORE", Label: "Core process", Detail: "python runtime linked", Status: "READY", Duration: 11 * time.Millisecond},
-			{ID: "RPC", Label: "Protocol handshake", Detail: "JSON-RPC 1.1 negotiated", Status: "READY", Duration: 12 * time.Millisecond},
+			{ID: "RPC", Label: "Protocol handshake", Detail: "JSON-RPC 1.2 negotiated", Status: "READY", Duration: 12 * time.Millisecond},
 			{ID: "ROUTE", Label: "Provider route", Detail: "codex ready", Status: "READY", Duration: 10 * time.Millisecond},
 			{ID: "SESSION", Label: "Session ledger", Detail: "state recovered", Status: "READY", Duration: 8 * time.Millisecond},
 			{ID: "COMMAND", Label: "Command registry", Detail: "handlers loaded", Status: "READY", Duration: 7 * time.Millisecond},
@@ -87,12 +87,15 @@ func previewModel(state string, now time.Time) *ui.Model {
 		)
 	case "approval":
 		model.Busy = true
-		model.TaskID = "mission_alpha33"
+		model.TaskID = "mission_alpha34"
 		model.Phase = "ACTING"
-		model.MissionID = "mission_alpha33"
+		model.MissionID = "mission_alpha34"
 		model.MissionProgress = 72
 		model.MissionFocus = "Apply the scoped workspace edit"
 		model.MissionEvidence = 3
+		model.MissionBudgetPct = 44
+		model.MissionBudgetTools = 26
+		model.MissionBudgetWrites = 7
 		model.Messages = previewMessages(now)
 		model.OpenDeck(
 			"CHANGE CONTROL // WORKSPACE WRITE",
@@ -110,13 +113,16 @@ func previewModel(state string, now time.Time) *ui.Model {
 		model.Overlay.Provider = "write_file"
 	case "recovery":
 		model.Busy = false
-		model.TaskID = "mission_alpha33"
-		model.MissionID = "mission_alpha33"
+		model.TaskID = "mission_alpha34"
+		model.MissionID = "mission_alpha34"
 		model.MissionStatus = "failed"
 		model.Phase = "RECOVER"
 		model.MissionProgress = 58
 		model.MissionFocus = "Select a safe recovery path"
 		model.MissionEvidence = 4
+		model.MissionBudgetPct = 61
+		model.MissionBudgetTools = 18
+		model.MissionBudgetWrites = 5
 		model.LastFailure = &ui.FailureInfo{Category: "provider", Provider: "codex", Model: "gpt", Message: "Provider route interrupted after a verified checkpoint", RequestSent: true, Retryable: true, Time: now}
 		model.Messages = []ui.Message{
 			{Role: "YOU", Status: "SENT", Text: "Harden the release and verify the public package.", Time: now},
@@ -125,13 +131,16 @@ func previewModel(state string, now time.Time) *ui.Model {
 		model.Activities = append(model.Activities, ui.Activity{Kind: "RECOVERY", Label: "Checkpoint preserved", Status: "READY", Detail: "Resume, switch provider, or inspect evidence", TaskID: model.TaskID, Time: now})
 	case "complete":
 		model.Busy = false
-		model.TaskID = "mission_alpha33"
-		model.MissionID = "mission_alpha33"
+		model.TaskID = "mission_alpha34"
+		model.MissionID = "mission_alpha34"
 		model.MissionStatus = "completed"
 		model.Phase = "DONE"
 		model.MissionProgress = 100
 		model.MissionFocus = "Verified report ready"
 		model.MissionEvidence = 7
+		model.MissionBudgetPct = 72
+		model.MissionBudgetTools = 11
+		model.MissionBudgetWrites = 3
 		model.Messages = []ui.Message{
 			{Role: "YOU", Status: "SENT", Text: "Rebuild the public interface and verify it on the packaged renderer.", Time: now},
 			{Role: "NEXUS", Status: "VERIFIED", TaskID: model.TaskID, Text: "Mission complete. Renderer captures match the packaged interface, approval remains scoped, and all required checks passed.", Time: now, Completed: now.Add(42 * time.Second)},
@@ -139,12 +148,15 @@ func previewModel(state string, now time.Time) *ui.Model {
 		model.Activities = append(model.Activities, ui.Activity{Kind: "REPORT", Label: "Evidence report", Status: "VERIFIED", Detail: "7 artifacts · 0 unresolved blockers", TaskID: model.TaskID, Time: now})
 	default:
 		model.Busy = true
-		model.TaskID = "mission_alpha33"
+		model.TaskID = "mission_alpha34"
 		model.Phase = "ACTING"
-		model.MissionID = "mission_alpha33"
+		model.MissionID = "mission_alpha34"
 		model.MissionProgress = 72
 		model.MissionFocus = "Apply the scoped workspace edit"
 		model.MissionEvidence = 3
+		model.MissionBudgetPct = 38
+		model.MissionBudgetTools = 31
+		model.MissionBudgetWrites = 9
 		model.Messages = previewMessages(now)
 		model.Activities = []ui.Activity{
 			{Kind: "CONTEXT", Label: "Repository map", Status: "LOADED", Detail: "217 files indexed · branch main", TaskID: model.TaskID},
@@ -158,6 +170,6 @@ func previewModel(state string, now time.Time) *ui.Model {
 func previewMessages(now time.Time) []ui.Message {
 	return []ui.Message{
 		{Role: "YOU", Status: "SENT", Text: "Rebuild the mission interface, keep it honest, and verify the mobile flow.", Time: now},
-		{Role: "NEXUS", Status: "THINKING", TaskID: "mission_alpha33", Text: "Repository mapped. I’m rebuilding the mission surface, preserving scoped approvals, and collecting fresh evidence as each slice completes.", Time: now},
+		{Role: "NEXUS", Status: "THINKING", TaskID: "mission_alpha34", Text: "Repository mapped. I’m rebuilding the mission surface, preserving scoped approvals, and collecting fresh evidence as each slice completes.", Time: now},
 	}
 }

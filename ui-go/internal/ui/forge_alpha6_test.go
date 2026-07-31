@@ -11,7 +11,7 @@ func alpha6BootModel() *Model {
 	model.Motion = "off"
 	model.SetBootTrace(time.Now(), []BootStep{
 		{ID: "CORE", Label: "Core process", Detail: "python runtime linked", Status: "READY", Duration: 12 * time.Millisecond},
-		{ID: "RPC", Label: "Protocol handshake", Detail: "JSON-RPC 0.5 negotiated", Status: "READY", Duration: 3 * time.Millisecond},
+		{ID: "RPC", Label: "Protocol handshake", Detail: "JSON-RPC 1.2 negotiated", Status: "READY", Duration: 3 * time.Millisecond},
 		{ID: "COMMAND", Label: "Command registry", Detail: "51 handlers loaded", Status: "READY", Duration: 7 * time.Millisecond},
 	})
 	model.BootUntil = time.Now().Add(time.Second)

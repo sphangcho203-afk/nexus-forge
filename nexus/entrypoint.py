@@ -38,7 +38,7 @@ def _launch_forge_ui() -> tuple[str, str | None]:
     """Run the native surface and retain a recoverable Python fallback.
 
     The old launcher replaced itself with ``execve``. That made a native crash a
-    terminal dead end. Alpha.33 supervises the native process instead: a normal
+    terminal dead end. Alpha.34 supervises the native process instead: a normal
     exit stays final, a component mismatch remains blocked, and an unexpected
     native failure opens the Python recovery surface with the same workspace and
     user state.

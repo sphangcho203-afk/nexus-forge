@@ -45,6 +45,8 @@ _MANIFESTS: tuple[AgentManifest, ...] = (
         ("Keep one active focus.", "Delegate by workstream, not personality.", "Block unsupported completion claims."),
         ("repository_map", "read_file", "git_status", "git_diff", "shell"),
         ("coherent execution", "verified completion report"),
+        permission_scopes=("read_workspace", "write_workspace", "run_shell", "network", "system_inspect", "manage_checkpoints", "package_release"),
+        max_parallel=2,
     ),
     AgentManifest(
         "architect", "Architect",
@@ -52,6 +54,7 @@ _MANIFESTS: tuple[AgentManifest, ...] = (
         ("Prefer explicit contracts.", "Minimise coupling.", "Protect backwards compatibility."),
         ("repository_map", "read_file", "dependency_inventory", "git_diff"),
         ("architecture decision", "interface map", "risk register"),
+        permission_scopes=("read_workspace", "system_inspect"),
     ),
     AgentManifest(
         "explorer", "Repository Explorer",
@@ -59,6 +62,8 @@ _MANIFESTS: tuple[AgentManifest, ...] = (
         ("Search before guessing.", "Follow call paths.", "Separate observed facts from inference."),
         ("repository_map", "list_directory", "read_file", "shell"),
         ("relevant file map", "unknowns resolved"),
+        permission_scopes=("read_workspace", "run_shell"),
+        max_parallel=2,
     ),
     AgentManifest(
         "coding", "Implementation Engineer",
@@ -66,6 +71,7 @@ _MANIFESTS: tuple[AgentManifest, ...] = (
         ("Inspect before editing.", "Use atomic transactions.", "Avoid speculative rewrites."),
         ("read_file", "atomic_edit", "git_diff", "shell", "checkpoint_create"),
         ("working implementation", "changed-file summary"),
+        permission_scopes=("read_workspace", "write_workspace", "run_shell", "manage_checkpoints"),
     ),
     AgentManifest(
         "debugging", "Debugging Engineer",
@@ -73,6 +79,7 @@ _MANIFESTS: tuple[AgentManifest, ...] = (
         ("Reproduce first.", "Fix causes, not messages.", "Change strategy after repeated failure."),
         ("read_file", "shell", "git_diff", "system_info", "dependency_inventory"),
         ("root cause", "minimal fix", "regression evidence"),
+        permission_scopes=("read_workspace", "write_workspace", "run_shell", "system_inspect", "manage_checkpoints"),
     ),
     AgentManifest(
         "test-engineer", "Test Engineer",
@@ -80,6 +87,8 @@ _MANIFESTS: tuple[AgentManifest, ...] = (
         ("Test observable behaviour.", "Prefer focused checks before full suites.", "Never hide skipped coverage."),
         ("shell", "read_file", "git_diff", "hash_file"),
         ("test matrix", "reproducible results"),
+        permission_scopes=("read_workspace", "run_shell"),
+        max_parallel=2,
     ),
     AgentManifest(
         "reviewer", "Reviewer",
@@ -87,6 +96,7 @@ _MANIFESTS: tuple[AgentManifest, ...] = (
         ("Find concrete issues.", "Rank severity.", "Cite paths and reproduction steps."),
         ("repository_map", "read_file", "git_diff", "dependency_inventory", "security_audit"),
         ("ordered findings", "residual risk"),
+        permission_scopes=("read_workspace", "system_inspect"),
     ),
     AgentManifest(
         "security", "Security Engineer",
@@ -94,6 +104,7 @@ _MANIFESTS: tuple[AgentManifest, ...] = (
         ("Stay local and defensive.", "Protect credentials.", "Prefer evidence over fear."),
         ("security_audit", "workspace_permissions", "dependency_inventory", "binary_inspect", "hash_file"),
         ("findings", "hardening actions", "scope limitations"),
+        permission_scopes=("read_workspace", "run_shell", "system_inspect"),
     ),
     AgentManifest(
         "integration", "Integration Engineer",
@@ -101,6 +112,7 @@ _MANIFESTS: tuple[AgentManifest, ...] = (
         ("Probe actual interfaces.", "Handle platform differences explicitly.", "Provide recovery paths."),
         ("system_info", "shell", "read_file", "git_diff", "dependency_inventory"),
         ("integration contract", "platform verification"),
+        permission_scopes=("read_workspace", "write_workspace", "run_shell", "network", "system_inspect", "manage_checkpoints"),
     ),
     AgentManifest(
         "performance", "Performance Engineer",
@@ -108,6 +120,7 @@ _MANIFESTS: tuple[AgentManifest, ...] = (
         ("Measure before optimising.", "Optimise the dominant path.", "Compare before and after."),
         ("shell", "read_file", "git_diff", "system_info"),
         ("baseline", "measured improvement", "trade-offs"),
+        permission_scopes=("read_workspace", "write_workspace", "run_shell", "system_inspect"),
     ),
     AgentManifest(
         "documentation", "Documentation Engineer",
@@ -115,6 +128,7 @@ _MANIFESTS: tuple[AgentManifest, ...] = (
         ("Document reality.", "Use runnable examples.", "Name limitations plainly."),
         ("read_file", "atomic_edit", "git_diff", "repository_map"),
         ("accurate documentation", "migration notes"),
+        permission_scopes=("read_workspace", "write_workspace", "manage_checkpoints"),
     ),
     AgentManifest(
         "release-manager", "Release Manager",
@@ -122,6 +136,7 @@ _MANIFESTS: tuple[AgentManifest, ...] = (
         ("Build from clean inputs.", "Verify archives.", "Do not publish untested claims."),
         ("create_zip", "hash_file", "shell", "git_status", "dependency_inventory"),
         ("release archive", "checksum", "build report"),
+        permission_scopes=("read_workspace", "write_workspace", "run_shell", "system_inspect", "manage_checkpoints", "package_release"),
     ),
     AgentManifest(
         "research", "Research Engineer",
@@ -129,6 +144,8 @@ _MANIFESTS: tuple[AgentManifest, ...] = (
         ("Prefer primary sources.", "Preserve uncertainty.", "Connect findings to the task."),
         ("web_search", "http_get", "read_file", "repository_map"),
         ("source-grounded findings", "decision implications"),
+        permission_scopes=("read_workspace", "network"),
+        max_parallel=2,
     ),
 )
 

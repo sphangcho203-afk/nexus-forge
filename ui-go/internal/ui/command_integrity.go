@@ -51,6 +51,7 @@ var handledCommandNames = map[string]struct{}{
 	"/tools":           {},
 	"/agents":          {},
 	"/brain":           {},
+	"/fabric":          {},
 	"/memory":          {},
 	"/mission":         {},
 	"/evidence":        {},

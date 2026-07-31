@@ -1,46 +1,69 @@
-# NEXUS FORGE 0.5.0-alpha.33 — NEXI Identity + Honest Repository
+# NEXUS FORGE 0.5.0-alpha.34 — Governed Mission Fabric
 
-Alpha.33 turns NEXUS identity and public documentation into reproducible product infrastructure.
+Alpha.34 strengthens NEXUS by connecting mission budgets, specialist teams, provider recovery, skill contracts, permissions, and evidence into one governed fabric.
 
-## NEXI identity family
+## Mission budgets
 
-- Replaces the retired line-art robot with a generated xterm-256 NEXI portrait derived from the canonical repository character.
-- Adds product-owned avatar, bust, sticker, hero, product mark, monochrome mark, wordmark, and social avatar assets.
-- Separates the runtime logo from the operator mascot.
-- Defines ready, orient, plan, act, verify, approval, recovery, complete, offline, and error presentation states.
+- Bounded cycles, provider calls, tool calls, workspace writes, shell calls, network calls, tokens, and elapsed time.
+- Fast, Standard, and Deep profiles receive explicit local envelopes.
+- Provider-reported token usage is preferred when available; otherwise NEXUS uses a conservative local estimate.
+- Budget violations become durable mission blockers instead of silent runaway execution.
 
-## Adaptive terminal composition
+## Real specialist coordination
 
-- Adds explicit micro, compact, portrait, standard, and wide size classes.
-- Treats Android keyboard height loss as a first-class layout condition.
-- Keeps the prompt and Command Deck visible in keyboard-open Termux sessions.
-- Removes secondary telemetry before essential mission controls.
-- Adds a warmer Mission Home operator note without weakening engineering clarity.
-- Adds dedicated recovery and verified-completion summaries.
-- Uses a quiet NEXI decision state in approvals rather than a large mascot.
+- Providers may propose a scoped `delegate` action.
+- NEXUS validates the target specialist, focused work item, ownership change, and handoff reason.
+- Handoffs preserve evidence and workflow state.
+- Write locks are released and reacquired through the durable workflow.
+- Specialist capability scopes are enforced independently of mission auto-approval.
 
-## Honest repository
+## Provider Mesh resilience
 
-- Rewrites the README through progressive disclosure: product outcome first, architecture later.
-- Explains mission lifecycle, permissions, providers, first run, recovery, privacy, limitations, platforms, and contribution paths.
-- Labels promotional brand art separately from executable captures.
-- Generates eight actual UI states from the native Go renderer.
-- Records version, dimensions, renderer hash, and capture hashes in `docs/assets/actual/alpha33/manifest.json`.
+- Typed provider health and failure categories.
+- Circuit breakers for repeated transient failures.
+- Single half-open recovery probes after cooldown.
+- Fallback route attempts are recorded without resetting mission state.
+- Partially streamed answers are never spliced across providers.
+
+## Skill contracts
+
+- Stable skill fingerprints.
+- Declared permissions, capabilities, risk, platforms, minimum version, and source.
+- Step and output budgets.
+- Workspace-writing skills are rejected unless write permission is declared.
+
+## Operator surface
+
+- New `/fabric` command in Python and native Go interfaces.
+- Live mission state includes budget utilisation and remaining tool/write allowances.
+- Team ownership and handoffs are represented in canonical mission state.
+- Provider route selection and fallback use are recorded as mission activity.
+
+## Verification expansion
+
+`nexus evaluate` now includes Mission Fabric checks for budgets, handoffs, provider circuits, and skill contracts in addition to the existing strategy, workflow, and provider-failure benchmarks.
 
 ## Release identity
 
-- Display version: `0.5.0-alpha.33`
-- Python package: `0.5.0a33`
-- RPC protocol: `1.1`
-- Component contract: `nexus-component-contract-v10`
+- Display version: `0.5.0-alpha.34`
+- Python package: `0.5.0a34`
+- JSON-RPC protocol: `1.2`
+- Component contract: `nexus-component-contract-v11`
 - Cognitive protocol: `NEXUS_COGNITIVE_KERNEL_V4`
+- Mission Fabric: `NEXUS_MISSION_FABRIC_V1`
 
-## Verification boundary
+## Honest boundary
 
-Automated build and package gates prove source, renderer, archive, and offline mission behaviour. Physical Termux interaction remains the final evidence gate before a public stable claim.
+Alpha.34 improves orchestration and control logic. It does not make external models infallible, bypass provider quotas, or claim physical certification on platforms that were only cross-built. The physical Termux pass remains required before public release publication.
 
-### Publishing verifier correction
+## Automated release evidence
 
-- command-contract verification no longer imports the interactive prompt-toolkit application
-- `nexus.tui` exposes its public application API lazily
-- clean publishing hosts can verify release metadata before runtime dependencies are installed
+- 181 Python tests passed.
+- 85 Go tests passed.
+- Go race detector and vet passed.
+- 12/12 deterministic Mission Fabric evaluations passed.
+- 21/21 runtime health checks passed in a clean installation.
+- Seven native platform binaries were built.
+- The exact installed archive completed a mock engineering mission.
+- Native core/UI protocol smoke passed.
+- Public commands, renderer media hashes, component identity, credentials, archive CRC, duplicate paths, and traversal paths were independently checked.

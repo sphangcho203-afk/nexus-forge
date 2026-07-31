@@ -211,6 +211,7 @@ class MissionState:
     workflow: dict[str, Any] = field(default_factory=dict)
     world_model: dict[str, Any] = field(default_factory=dict)
     team: dict[str, Any] = field(default_factory=dict)
+    mission_budget: dict[str, Any] = field(default_factory=dict)
     scope_assessment: dict[str, Any] = field(default_factory=dict)
     mission_approval: dict[str, Any] = field(default_factory=dict)
     plan: dict[str, Any] = field(default_factory=dict)
@@ -253,6 +254,7 @@ class MissionState:
             "workflow": dict(self.workflow),
             "worldModel": dict(self.world_model),
             "team": dict(self.team),
+            "missionBudget": dict(self.mission_budget),
             "scopeAssessment": dict(self.scope_assessment),
             "missionApproval": dict(self.mission_approval),
             "plan": dict(self.plan),
@@ -287,6 +289,7 @@ class MissionState:
             "progressPercent": self.progress_percent,
             "focusId": self.focus_id,
             "focus": self.focus,
+            "budgetUtilisation": self.mission_budget.get("utilisation", 0.0),
             "updatedAt": self.updated_at,
             "eventCount": self.event_count,
         }
@@ -322,6 +325,7 @@ class MissionState:
             "workflow": dict(self.workflow),
             "worldModel": dict(self.world_model),
             "team": dict(self.team),
+            "missionBudget": dict(self.mission_budget),
             "scopeAssessment": dict(self.scope_assessment),
             "missionApproval": dict(self.mission_approval),
             "workGraph": [dict(item) for item in self.work_graph],
@@ -457,6 +461,8 @@ def reduce_mission(state: MissionState, event: MissionEvent) -> MissionState:
         state.agent = _string(data.get("agent")) or state.agent
         if isinstance(data.get("strategy"), dict):
             state.strategy = dict(data["strategy"])
+        if isinstance(data.get("missionBudget"), dict):
+            state.mission_budget = dict(data["missionBudget"])
     elif event_type == "contract.created":
         state.contract = dict(data)
         state.permission_mode = _string(data.get("permissionMode")) or state.permission_mode
@@ -475,17 +481,42 @@ def reduce_mission(state: MissionState, event: MissionEvent) -> MissionState:
                 state.work_graph = [dict(item) for item in nodes if isinstance(item, dict)]
         if isinstance(data.get("worldModel"), dict):
             state.world_model = dict(data["worldModel"])
+        if isinstance(data.get("team"), dict):
+            state.team = dict(data["team"])
+        if isinstance(data.get("missionBudget"), dict):
+            state.mission_budget = dict(data["missionBudget"])
         state.phase = "DECOMPOSE"
     elif event_type == "agent.assigned":
         agent_id = _string(data.get("agent"))
         work_item = _string(data.get("workItem"))
         state.agent = agent_id or state.agent
-        assignments = dict(state.team.get("assignments") or {})
-        if agent_id and work_item:
-            assignments[agent_id] = work_item
-        state.team = {**state.team, "assignments": assignments, "activeAgent": agent_id, "updatedAt": event.timestamp}
+        if isinstance(data.get("team"), dict):
+            state.team = dict(data["team"])
+        else:
+            assignments = dict(state.team.get("assignments") or {})
+            if agent_id and work_item:
+                assignments[agent_id] = work_item
+            state.team = {**state.team, "assignments": assignments, "activeAgent": agent_id, "updatedAt": event.timestamp}
         if isinstance(data.get("workflow"), dict):
             state.workflow = dict(data["workflow"])
+    elif event_type == "agent.handoff":
+        target = _string(data.get("toAgent"))
+        state.agent = target or state.agent
+        if isinstance(data.get("team"), dict):
+            state.team = dict(data["team"])
+        if isinstance(data.get("workflow"), dict):
+            state.workflow = dict(data["workflow"])
+        if isinstance(data.get("missionBudget"), dict):
+            state.mission_budget = dict(data["missionBudget"])
+        state.activity.append({
+            "type": "agent_handoff",
+            "workItem": _string(data.get("workItem")),
+            "fromAgent": _string(data.get("fromAgent")),
+            "toAgent": target,
+            "detail": _string(data.get("reason")),
+            "timestamp": event.timestamp,
+        })
+        state.activity = state.activity[-300:]
     elif event_type == "world.observed":
         if isinstance(data.get("worldModel"), dict):
             state.world_model = dict(data["worldModel"])
@@ -512,13 +543,38 @@ def reduce_mission(state: MissionState, event: MissionEvent) -> MissionState:
             state.work_graph = [dict(item) for item in data["workGraph"] if isinstance(item, dict)]
         if isinstance(data.get("workflow"), dict):
             state.workflow = dict(data["workflow"])
-        if isinstance(data.get("workflow"), dict):
-            state.workflow = dict(data["workflow"])
+        if isinstance(data.get("team"), dict):
+            state.team = dict(data["team"])
+        if isinstance(data.get("missionBudget"), dict):
+            state.mission_budget = dict(data["missionBudget"])
+    elif event_type == "agent.capability.blocked":
+        state.blockers.append({
+            "kind": "specialist_capability",
+            "agent": _string(data.get("agent")),
+            "tool": _string(data.get("tool")),
+            "detail": _string(data.get("detail")),
+            "timestamp": event.timestamp,
+        })
+        state.blockers = state.blockers[-100:]
+        state.status = MissionStatus.BLOCKED
+        state.phase = "CONTROL"
+    elif event_type == "mission.budget.exceeded":
+        if isinstance(data.get("budget"), dict):
+            state.mission_budget = dict(data["budget"])
+        state.blockers.append({
+            "kind": "mission_budget",
+            "metric": _string(data.get("metric")),
+            "detail": f"used={data.get('used')} limit={data.get('limit')}",
+            "timestamp": event.timestamp,
+        })
+        state.blockers = state.blockers[-100:]
     elif event_type == "phase.changed":
         state.phase = _string(data.get("phase")) or state.phase
     elif event_type == "tool.started":
         state.status = MissionStatus.RUNNING
         state.phase = "ACT"
+        if isinstance(data.get("missionBudget"), dict):
+            state.mission_budget = dict(data["missionBudget"])
         state.active_action = {
             "tool": _string(data.get("name")),
             "arguments": dict(data.get("arguments") or {}),
@@ -576,19 +632,45 @@ def reduce_mission(state: MissionState, event: MissionEvent) -> MissionState:
         raw_evidence = data.get("evidence")
         if isinstance(raw_evidence, list):
             state.evidence = [dict(item) for item in raw_evidence if isinstance(item, dict)][-300:]
+        if isinstance(data.get("team"), dict):
+            state.team = dict(data["team"])
+        if isinstance(data.get("missionBudget"), dict):
+            state.mission_budget = dict(data["missionBudget"])
         state.phase = "VERIFY"
         state.progress_percent = max(state.progress_percent, 90)
     elif event_type == "brain.completed":
+        if isinstance(data.get("team"), dict):
+            state.team = dict(data["team"])
+        if isinstance(data.get("missionBudget"), dict):
+            state.mission_budget = dict(data["missionBudget"])
         state.phase = "REPORT"
         state.progress_percent = max(state.progress_percent, _clamp_percent(data.get("progressPercent")))
     elif event_type == "report.ready":
         state.report = dict(data)
+        if isinstance(data.get("team"), dict):
+            state.team = dict(data["team"])
+        if isinstance(data.get("missionBudget"), dict):
+            state.mission_budget = dict(data["missionBudget"])
         state.phase = "REPORT"
         state.progress_percent = max(state.progress_percent, 95)
-    elif event_type == "provider.selected":
+    elif event_type in {"provider.selected", "provider.route.selected"}:
         state.provider = _string(data.get("provider")) or state.provider
         state.model = _string(data.get("model")) or state.model
-        state.provider_health = ProviderHealth.ACTIVE
+        health = data.get("health") if isinstance(data.get("health"), dict) else {}
+        health_state = _string(health.get("state"))
+        try:
+            state.provider_health = ProviderHealth(health_state) if health_state else ProviderHealth.ACTIVE
+        except ValueError:
+            state.provider_health = ProviderHealth.ACTIVE
+        if event_type == "provider.route.selected":
+            state.activity.append({
+                "type": "provider_route",
+                "provider": state.provider,
+                "model": state.model,
+                "fallbackUsed": bool(data.get("fallbackUsed")),
+                "timestamp": event.timestamp,
+            })
+            state.activity = state.activity[-300:]
     elif event_type == "model.selected":
         state.provider = _string(data.get("provider")) or state.provider
         state.model = _string(data.get("model")) or state.model
@@ -612,6 +694,12 @@ def reduce_mission(state: MissionState, event: MissionEvent) -> MissionState:
         state.recovery = dict(data)
     elif event_type == "plan.revised":
         state.recovery = {**state.recovery, "planRevised": True, "updatedAt": event.timestamp}
+        if isinstance(data.get("workflow"), dict):
+            state.workflow = dict(data["workflow"])
+        if isinstance(data.get("team"), dict):
+            state.team = dict(data["team"])
+        if isinstance(data.get("missionBudget"), dict):
+            state.mission_budget = dict(data["missionBudget"])
     elif event_type == "task.completed":
         state.status = MissionStatus.COMPLETED
         state.phase = "DONE"

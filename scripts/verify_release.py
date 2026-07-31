@@ -16,9 +16,9 @@ from nexus import __version__
 from nexus.build_info import COMPONENT_CONTRACT, PROTOCOL_VERSION
 from nexus.tui.commands import COMMAND_SPECS
 
-EXPECTED_VERSION = "0.5.0-alpha.33"
-EXPECTED_PACKAGE = "0.5.0a33"
-EXPECTED_CONTRACT = "nexus-component-contract-v10"
+EXPECTED_VERSION = "0.5.0-alpha.34"
+EXPECTED_PACKAGE = "0.5.0a34"
+EXPECTED_CONTRACT = "nexus-component-contract-v11"
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 SECRET_PATTERNS = {
     "OpenAI-style key": re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b"),
@@ -42,14 +42,14 @@ def require(condition: bool, message: str, errors: list[str]) -> None:
 
 def validate_identity(errors: list[str]) -> None:
     require(__version__ == EXPECTED_VERSION, f"core version {__version__} != {EXPECTED_VERSION}", errors)
-    require(PROTOCOL_VERSION == "1.1", f"protocol {PROTOCOL_VERSION} != 1.1", errors)
+    require(PROTOCOL_VERSION == "1.2", f"protocol {PROTOCOL_VERSION} != 1.2", errors)
     require(COMPONENT_CONTRACT == EXPECTED_CONTRACT, f"component contract {COMPONENT_CONTRACT} != {EXPECTED_CONTRACT}", errors)
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     require(f'version = "{EXPECTED_PACKAGE}"' in pyproject, "pyproject package version is stale", errors)
 
 
 def validate_media(errors: list[str]) -> None:
-    actual = ROOT / "docs/assets/actual/alpha33"
+    actual = ROOT / "docs/assets/actual/alpha34"
     manifest_path = actual / "manifest.json"
     require(manifest_path.is_file(), "actual media manifest is missing", errors)
     if not manifest_path.is_file():
@@ -82,7 +82,7 @@ def validate_media(errors: list[str]) -> None:
 
 def validate_public_commands(errors: list[str]) -> None:
     valid = {spec.name for spec in COMMAND_SPECS}
-    actual = ROOT / "docs/assets/actual/alpha33"
+    actual = ROOT / "docs/assets/actual/alpha34"
     for path in actual.glob("*.ansi"):
         plain = ANSI_ESCAPE.sub("", path.read_text(encoding="utf-8", errors="ignore"))
         displayed = set(re.findall(r"(?<![\w/])/[a-z][a-z0-9-]*", plain))
@@ -90,8 +90,8 @@ def validate_public_commands(errors: list[str]) -> None:
         require(not unknown, f"{path.name} advertises unknown commands: {unknown}", errors)
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    require("0.5.0-alpha.32" not in readme, "README contains stale Alpha.32 release text", errors)
-    require("hero-alpha32" not in readme, "README references stale Alpha.32 hero", errors)
+    require("0.5.0-alpha.33" not in readme, "README contains stale Alpha.33 release text", errors)
+    require("hero-alpha33" not in readme, "README references stale Alpha.33 hero", errors)
     try:
         deck = readme.split("## Command Deck", 1)[1].split("## System architecture", 1)[0]
     except IndexError:
@@ -137,9 +137,9 @@ def validate_archive(path: Path, errors: list[str]) -> dict[str, object]:
         required = {
             "nexus-agent/README.md",
             "nexus-agent/RELEASE_NOTES.md",
-            "nexus-agent/wheels/nexus_termux_agent-0.5.0a33-py3-none-any.whl",
+            "nexus-agent/wheels/nexus_termux_agent-0.5.0a34-py3-none-any.whl",
             "nexus-agent/bin/nexus-ui-android-arm64",
-            "nexus-agent/docs/assets/actual/alpha33/manifest.json",
+            "nexus-agent/docs/assets/actual/alpha34/manifest.json",
             "nexus-agent/docs/assets/brand/nexi-avatar.png",
         }
         missing = sorted(required - set(names))
@@ -148,8 +148,9 @@ def validate_archive(path: Path, errors: list[str]) -> dict[str, object]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Verify NEXUS Alpha.33 source and release integrity")
+    parser = argparse.ArgumentParser(description="Verify NEXUS Alpha.34 source and release integrity")
     parser.add_argument("--zip", type=Path, help="release ZIP to verify")
+    parser.add_argument("--source-only", action="store_true", help="verify source/public contracts without an archive")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 

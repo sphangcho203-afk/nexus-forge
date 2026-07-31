@@ -4,7 +4,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/hero-alpha33.png" width="100%" alt="NEXUS FORGE Alpha.33 brand art beside a labelled actual terminal capture">
+  <img src="docs/assets/hero-alpha34.png" width="100%" alt="NEXUS FORGE Alpha.34 brand art beside a labelled actual terminal capture">
 </p>
 
 <h1 align="center">NEXUS FORGE</h1>
@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img alt="Release" src="https://img.shields.io/badge/release-0.5.0--alpha.33-A970FF?style=for-the-badge&labelColor=09080F">
+  <img alt="Release" src="https://img.shields.io/badge/release-0.5.0--alpha.34-A970FF?style=for-the-badge&labelColor=09080F">
   <img alt="Python core" src="https://img.shields.io/badge/core-Python-22D3EE?style=for-the-badge&labelColor=09080F">
   <img alt="Go interface" src="https://img.shields.io/badge/interface-Go-67E8F9?style=for-the-badge&labelColor=09080F">
   <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-4ADE80?style=for-the-badge&labelColor=09080F">
@@ -35,6 +35,8 @@
 NEXUS FORGE is an open-source terminal engineering agent for **Android/Termux, Linux, macOS, and Windows**. It connects model APIs, official coding-agent CLIs, local runtimes, typed tools, permissions, memory, checkpoints, and verification through one mission-first system.
 
 It is not a chat wrapper with a shell button. The model is one reasoning component inside a governed runtime. NEXUS owns the mission contract, work graph, permission boundary, tool execution, evidence ledger, recovery path, and completion gate.
+
+NEXUS is a **student-led open-source project built through sustained human–AI collaboration**, largely from a phone and terminal. The origin is unusual; the engineering claims remain deliberately ordinary: reproducible tests, inspectable permissions, actual screenshots, packaged artifacts, and honest limitations.
 
 ---
 
@@ -54,9 +56,10 @@ It is not a chat wrapper with a shell button. The model is one reasoning compone
 ```text
 REQUEST
   → CONTRACT
+  → STRATEGY + MISSION BUDGET
   → ORIENT
-  → PLAN
-  → CRITIC
+  → PLAN + SPECIALIST OWNERSHIP
+  → CRITIC + CAPABILITY GATE
   → ACT
   → OBSERVE
   → VERIFY
@@ -68,8 +71,9 @@ REQUEST
 |---|---|
 | **Contract** | Convert the request into observable done conditions, boundaries, and proof obligations. |
 | **Orient** | Map the workspace, repository, provider route, tools, memory, and risks. |
-| **Plan** | Build a dependency-aware work graph and select an appropriate reasoning strategy. |
-| **Critic** | Reject malformed, repeated, unsupported, unsafe, or unprovable candidate actions. |
+| **Budget** | Bound cycles, provider calls, tools, writes, shell, network, tokens, and elapsed time. |
+| **Plan** | Build a dependency-aware work graph and assign explicit specialist ownership. |
+| **Critic** | Reject malformed, repeated, unsupported, unsafe, unauthorised, or unprovable candidate actions. |
 | **Act** | Execute through typed tools, scoped permissions, and rollback checkpoints. |
 | **Verify** | Test the result against fresh workspace evidence. |
 | **Recover** | Preserve state, classify failure, and choose a materially different path. |
@@ -79,24 +83,24 @@ REQUEST
 
 ## The interface you actually receive
 
-These captures are generated from **`ui-go/internal/ui`**, the same renderer included in Alpha.33. The manifest at [`docs/assets/actual/alpha33/manifest.json`](docs/assets/actual/alpha33/manifest.json) records the release, fixture, terminal dimensions, renderer hash, and SHA-256 for every image.
+These captures are generated from **`ui-go/internal/ui`**, the same renderer included in Alpha.34. The manifest at [`docs/assets/actual/alpha34/manifest.json`](docs/assets/actual/alpha34/manifest.json) records the release, fixture, terminal dimensions, renderer hash, and SHA-256 for every image.
 
 <table>
 <tr>
-<td width="50%" valign="top"><strong>Boot sequence</strong><br>Real component progress, provider route, and live clock.<br><img src="docs/assets/actual/alpha33/terminal-boot.png" alt="Actual NEXUS Alpha.33 boot sequence"></td>
-<td width="50%" valign="top"><strong>Mission Home</strong><br>NEXI, starter missions, trust state, route, and Command Deck.<br><img src="docs/assets/actual/alpha33/terminal-idle-portrait.png" alt="Actual NEXUS Alpha.33 Mission Home"></td>
+<td width="50%" valign="top"><strong>Boot sequence</strong><br>Real component progress, provider route, and live clock.<br><img src="docs/assets/actual/alpha34/terminal-boot.png" alt="Actual NEXUS Alpha.34 boot sequence"></td>
+<td width="50%" valign="top"><strong>Mission Home</strong><br>NEXI, starter missions, trust state, route, and Command Deck.<br><img src="docs/assets/actual/alpha34/terminal-idle-portrait.png" alt="Actual NEXUS Alpha.34 Mission Home"></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><strong>Keyboard-open Termux</strong><br>Essential controls remain visible when Android removes most rows.<br><img src="docs/assets/actual/alpha33/terminal-idle-keyboard.png" alt="Actual NEXUS Alpha.33 keyboard-open layout"></td>
-<td width="50%" valign="top"><strong>Live mission</strong><br>Request, semantic timeline, todos, tool activity, proof, and next checkpoint.<br><img src="docs/assets/actual/alpha33/terminal-working.png" alt="Actual NEXUS Alpha.33 live mission"></td>
+<td width="50%" valign="top"><strong>Keyboard-open Termux</strong><br>Essential controls remain visible when Android removes most rows.<br><img src="docs/assets/actual/alpha34/terminal-idle-keyboard.png" alt="Actual NEXUS Alpha.34 keyboard-open layout"></td>
+<td width="50%" valign="top"><strong>Live mission</strong><br>Request, semantic timeline, todos, tool activity, proof, and next checkpoint.<br><img src="docs/assets/actual/alpha34/terminal-working.png" alt="Actual NEXUS Alpha.34 live mission"></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><strong>Scoped approval</strong><br>The operation, scope, reason, and remembered-permission boundary are explicit.<br><img src="docs/assets/actual/alpha33/terminal-approval.png" alt="Actual NEXUS Alpha.33 approval surface"></td>
-<td width="50%" valign="top"><strong>Recovery</strong><br>Failure does not erase the mission, evidence, or checkpoint.<br><img src="docs/assets/actual/alpha33/terminal-recovery.png" alt="Actual NEXUS Alpha.33 recovery surface"></td>
+<td width="50%" valign="top"><strong>Scoped approval</strong><br>The operation, scope, reason, and remembered-permission boundary are explicit.<br><img src="docs/assets/actual/alpha34/terminal-approval.png" alt="Actual NEXUS Alpha.34 approval surface"></td>
+<td width="50%" valign="top"><strong>Recovery</strong><br>Failure does not erase the mission, evidence, or checkpoint.<br><img src="docs/assets/actual/alpha34/terminal-recovery.png" alt="Actual NEXUS Alpha.34 recovery surface"></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><strong>Verified completion</strong><br>Completion appears only with evidence-backed reporting.<br><img src="docs/assets/actual/alpha33/terminal-complete.png" alt="Actual NEXUS Alpha.33 completion surface"></td>
-<td width="50%" valign="top"><strong>Micro layout</strong><br>A text-first fallback for very small terminals.<br><img src="docs/assets/actual/alpha33/terminal-idle-micro.png" alt="Actual NEXUS Alpha.33 micro terminal layout"></td>
+<td width="50%" valign="top"><strong>Verified completion</strong><br>Completion appears only with evidence-backed reporting.<br><img src="docs/assets/actual/alpha34/terminal-complete.png" alt="Actual NEXUS Alpha.34 completion surface"></td>
+<td width="50%" valign="top"><strong>Micro layout</strong><br>A text-first fallback for very small terminals.<br><img src="docs/assets/actual/alpha34/terminal-idle-micro.png" alt="Actual NEXUS Alpha.34 micro terminal layout"></td>
 </tr>
 </table>
 
@@ -139,6 +143,19 @@ Powerful coding models still leave users managing fragmented CLIs, provider-spec
 
 ## Core capabilities
 
+### Governed Mission Fabric
+
+Alpha.34 connects the cognitive kernel, mission budget, agent team, provider mesh, skill contracts, tools, permissions, and evidence into one control fabric.
+
+- Mission-level budgets bound autonomy without pretending to be provider quotas.
+- Provider-proposed handoffs transfer only the focused work item and preserve evidence.
+- Specialist capability policy is enforced before ordinary mission/tool approval.
+- Provider circuits skip unhealthy routes and permit one controlled recovery probe.
+- Skills declare fingerprints, capabilities, permissions, risk, platforms, and output budgets.
+- `/fabric` exposes these contracts from inside NEXUS.
+
+Read [`docs/MISSION_FABRIC_ALPHA34.md`](docs/MISSION_FABRIC_ALPHA34.md).
+
 ### Cognitive Kernel v4
 
 - Typed task contracts and observable done conditions
@@ -174,6 +191,8 @@ NEXUS includes specialist manifests for orchestration, architecture, exploration
 
 A specialist manifest defines responsibilities, exclusions, preferred tools, permission boundaries, evidence requirements, concurrency rules, and deliverable format. Names alone do not make an agent specialized; its operating contract does.
 
+Providers may propose a handoff, but NEXUS validates the target specialist and focused work item, preserves evidence, updates durable ownership, and reacquires write scopes. The active specialist's capability scopes are enforced before the ordinary permission manager, so `auto_approve` cannot turn a reviewer into an implementation agent.
+
 ### Skills and memory
 
 - Versioned skill manifests with declared steps and permissions
@@ -185,7 +204,16 @@ A specialist manifest defines responsibilities, exclusions, preferred tools, per
 
 ## Permissions and trust
 
-NEXUS separates **mission authorization** from **tool authorization**.
+NEXUS uses layered control. More capability adds more gates, not fewer.
+
+1. **Workspace boundary** — operations stay inside authorised roots.
+2. **Mission approval** — broad or high-risk outcomes pause before provider execution.
+3. **Specialist capability** — the current role must be allowed to use the requested tool class.
+4. **Tool approval** — the exact operation is checked against Strict, Balanced, or Autonomous mode.
+5. **Mission budget** — runaway cycles, writes, shell, network, or token use stop with an explicit blocker.
+6. **Evidence gate** — completion remains blocked until observed proof satisfies the contract.
+
+`auto_approve` affects the ordinary tool-approval layer. It does not widen the workspace, specialist capability, mission budget, or evidence requirements.
 
 ### Control modes
 
@@ -333,6 +361,7 @@ Commands are generated from one canonical command contract and displayed alphabe
 /changes        inspect workspace-changing activity
 /debug TASK     run the root-cause workflow
 /evidence       inspect proof and verification records
+/fabric         inspect budgets, team, provider circuits, and skill contracts
 /inspect         map the workspace before changing it
 /mission        open the canonical mission summary
 /plan TASK      build the dependency-aware work graph
@@ -384,10 +413,10 @@ Use `/help` inside NEXUS for the complete searchable command catalogue.
 │ Native Control Surface · Go                              │
 │ setup · mission UI · providers · approvals · recovery    │
 └──────────────────────────┬───────────────────────────────┘
-                           │ newline-delimited JSON-RPC 1.1
+                           │ newline-delimited JSON-RPC 1.2
 ┌──────────────────────────▼───────────────────────────────┐
 │ Cognitive Runtime · Python                               │
-│ contracts · work graph · critic · evidence · recovery    │
+│ contracts · budgets · teams · critic · evidence · recovery│
 └──────────────┬───────────────────────┬───────────────────┘
                │                       │
 ┌──────────────▼──────────────┐  ┌─────▼──────────────────┐
@@ -421,6 +450,7 @@ Deeper documents:
 - [`docs/architecture-v0.5.md`](docs/architecture-v0.5.md)
 - [`docs/cognitive-kernel-v4.md`](docs/cognitive-kernel-v4.md)
 - [`docs/mission-runtime-alpha26.md`](docs/mission-runtime-alpha26.md)
+- [`docs/MISSION_FABRIC_ALPHA34.md`](docs/MISSION_FABRIC_ALPHA34.md)
 - [`docs/permissions.md`](docs/permissions.md)
 - [`docs/providers.md`](docs/providers.md)
 - [`docs/EXPERIENCE_ALPHA32.md`](docs/EXPERIENCE_ALPHA32.md)
@@ -491,13 +521,13 @@ Cross-compilation is not the same as physical certification. Release notes state
 
 ---
 
-## Current Alpha.33 limitations
+## Current Alpha.34 limitations
 
 - No model becomes infallible because NEXUS adds orchestration.
 - Third-party quotas and account restrictions remain controlled by the provider.
 - Official coding-agent bridges may expose less internal tool telemetry than native API routes.
 - Community skill discovery and signing are not yet a complete public ecosystem.
-- Background multi-agent workers remain limited compared with the long-term NEXUS 1.0 architecture.
+- Specialist handoffs are durable and governed, but long-running background worker processes are not yet a complete distributed scheduler.
 - Some desktop platforms are cross-built but not yet physically interaction-certified.
 - NEXI promotional artwork is richer than the compact terminal rendition by design; both are labelled honestly.
 
@@ -509,7 +539,7 @@ Cross-compilation is not the same as physical certification. Release notes state
 
 - Physical-device interaction matrix for Termux, Linux, macOS, and Windows
 - Provider Mesh recovery and route switching under active missions
-- Stronger multi-agent concurrency and write-scope scheduling
+- Durable background worker execution with restart-safe leases
 - Signed release pipeline and reproducible CI media artifacts
 - Public skill manifest validation and sandboxing
 

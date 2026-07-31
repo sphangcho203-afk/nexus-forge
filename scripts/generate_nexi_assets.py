@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the Alpha.33 NEXI identity family from one checked-in source image.
+"""Generate the Alpha.34 NEXI identity family from one checked-in source image.
 
 The script deliberately produces both public brand assets and the compact xterm
 pixel matrix used by the native renderer. This keeps GitHub and the executable
@@ -320,7 +320,7 @@ def write_manifest(entries: dict[str, str]) -> None:
         qualified[relative] = checksum
     payload = {
         "schema": "nexus-identity-manifest-v1",
-        "release": "0.5.0-alpha.33",
+        "release": "0.5.0-alpha.34",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source": str(SOURCE.relative_to(ROOT)),
         "files": dict(sorted(qualified.items())),

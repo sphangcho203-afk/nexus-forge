@@ -12,6 +12,9 @@ from nexus.providers.router import ProviderRouter
 from nexus.runtime.action_protocol import normalise_action
 from nexus.runtime.brain import CognitiveCore, LoopPhase
 from nexus.runtime.kernel_v4 import COGNITIVE_PROTOCOL, WorldModel, build_contract, select_strategy
+from nexus.runtime.budgets import BudgetExceeded, MissionBudget, limits_for_strategy
+from nexus.runtime.capabilities import SpecialistCapabilityError, enforce_specialist_capability
+from nexus.runtime.team import AgentTeamCoordinator, TeamConflict
 from nexus.runtime.workflow import DurableWorkflow, NodeStatus, WorkflowConflict
 from nexus.runtime.loop_guard import LoopGuard
 from nexus.runtime.conversation import conversation_payload
@@ -145,6 +148,7 @@ class Orchestrator:
             max_no_progress=self.no_progress_limit,
         )
         shaper = ContextShaper(max(task_profile.context_budget, strategy.context_budget))
+        budget = MissionBudget(limits_for_strategy(strategy))
         recovery = RecoveryState()
         ledger = EvidenceLedger()
         world = WorldModel()
@@ -168,6 +172,7 @@ class Orchestrator:
             "iterationBudget": run_guard.max_iterations,
             "contextBudget": strategy.context_budget,
             "strategy": strategy.to_dict(),
+            "missionBudget": budget.snapshot(),
             "signals": list(task_profile.signals),
         })
 
@@ -211,11 +216,14 @@ class Orchestrator:
         await self._notify(on_event, "contract.created", contract)
 
         workflow = DurableWorkflow.from_plan(plan, concurrency=strategy.parallelism)
+        team = AgentTeamCoordinator.from_workflow(workflow, max_parallel=strategy.parallelism)
         for unknown in plan.get("unknowns", []):
             world.add_unknown(str(unknown))
         await self._notify(on_event, "workflow.initialized", {
             "strategy": strategy.to_dict(),
             "workflow": workflow.snapshot.to_dict(),
+            "team": team.snapshot(),
+            "missionBudget": budget.snapshot(),
             "worldModel": world.to_dict(),
         })
 
@@ -247,6 +255,16 @@ class Orchestrator:
 
         try:
             while True:
+                try:
+                    budget.consume_cycle()
+                except BudgetExceeded as exc:
+                    await self._notify(on_event, "mission.budget.exceeded", {
+                        "metric": exc.metric.value,
+                        "used": exc.used,
+                        "limit": exc.limit,
+                        "budget": budget.snapshot(),
+                    })
+                    raise NexusError(str(exc)) from exc
                 if state.iteration >= run_guard.max_iterations:
                     raise NexusError(f"Maximum cognitive cycles reached ({run_guard.max_iterations})")
                 cycle = brain.begin_cycle()
@@ -265,12 +283,22 @@ class Orchestrator:
                     try:
                         workflow_node = workflow.get(current_item.id)
                         if workflow_node.status is NodeStatus.READY:
-                            workflow.start(current_item.id, agent=active_agent)
+                            try:
+                                assignment = team.start(current_item.id, agent=active_agent)
+                                workflow.start(current_item.id, agent=active_agent)
+                            except (WorkflowConflict, TeamConflict) as exc:
+                                try:
+                                    team.fail(current_item.id, str(exc), retryable=True)
+                                except TeamConflict:
+                                    pass
+                                raise NexusError(f"Unable to start workstream {current_item.id}: {exc}") from exc
                             await self._notify(on_event, "agent.assigned", {
                                 "agent": active_agent,
                                 "workItem": current_item.id,
+                                "assignment": assignment.to_dict(),
                                 "manifest": active_manifest.to_dict(),
                                 "workflow": workflow.snapshot.to_dict(),
+                                "team": team.snapshot(),
                             })
                     except WorkflowConflict:
                         pass
@@ -282,6 +310,8 @@ class Orchestrator:
                     "strategy": strategy.to_dict(),
                     "worldModel": world.to_dict(),
                     "workflow": workflow.snapshot.to_dict(),
+                    "team": team.snapshot(),
+                    "missionBudget": budget.snapshot(),
                     "specialist": active_manifest.to_dict(),
                     "iteration": state.iteration,
                     "plan": plan,
@@ -301,10 +331,32 @@ class Orchestrator:
                     "phase": "DECIDE",
                     "message": f"Selecting the next evidence-producing action ({state.iteration + 1}/{run_guard.max_iterations})",
                 })
-                result = await self.router.complete([
+                provider_messages = [
                     Message("system", SYSTEM.replace("NEXUS_COGNITIVE_KERNEL_V4", COGNITIVE_PROTOCOL) + "\nACTIVE_SPECIALIST\n" + active_manifest.prompt),
                     Message("user", json.dumps(context, ensure_ascii=False)),
-                ])
+                ]
+                try:
+                    budget.consume_provider_call(prompt="\n".join(message.content for message in provider_messages))
+                    result = await self.router.complete(provider_messages)
+                    budget.consume_provider_response(result)
+                    route = dict((result.raw or {}).get("nexusRoute") or {})
+                    if route:
+                        await self._notify(on_event, "provider.route.selected", {
+                            "provider": route.get("selected") or self.router.primary,
+                            "model": self.router.model,
+                            "primary": route.get("primary") or self.router.primary,
+                            "fallbackUsed": bool(route.get("fallbackUsed")),
+                            "attempts": list(route.get("attempts") or []),
+                            "health": dict(route.get("health") or {}),
+                        })
+                except BudgetExceeded as exc:
+                    await self._notify(on_event, "mission.budget.exceeded", {
+                        "metric": exc.metric.value,
+                        "used": exc.used,
+                        "limit": exc.limit,
+                        "budget": budget.snapshot(),
+                    })
+                    raise NexusError(str(exc)) from exc
                 raw_action = parse_json_object(result.content)
                 action = normalise_action(raw_action, default_focus=brain.focus_id)
                 self.sessions.append(session, "model_action", action)
@@ -338,13 +390,80 @@ class Orchestrator:
                     state.iteration += 1
                     continue
 
+                if "delegate" in action:
+                    delegation = dict(action.get("delegate") or {})
+                    target_agent = str(delegation.get("agent") or "").strip()
+                    work_item_id = str(delegation.get("workItem") or brain.focus_id or "").upper()
+                    reason = " ".join(str(delegation.get("reason") or "Specialist handoff").split())
+                    try:
+                        workflow_node = workflow.get(work_item_id)
+                        assignment = team.get(work_item_id)
+                        source_agent = assignment.agent
+                        evidence_ids = list(assignment.evidence_ids)
+                        if workflow_node.status is NodeStatus.RUNNING:
+                            workflow.reassign(work_item_id, target_agent)
+                        else:
+                            workflow_node.owner = target_agent
+                            workflow_node.assigned_agent = ""
+                            workflow.snapshot.revision += 1
+                        handoff = team.handoff(
+                            work_item_id,
+                            to_agent=target_agent,
+                            reason=reason,
+                            evidence_ids=evidence_ids,
+                        )
+                        reflection = brain.observe_handoff(
+                            to_agent=target_agent,
+                            reason=reason,
+                            work_item_id=work_item_id,
+                        )
+                    except (WorkflowConflict, TeamConflict, ValueError) as exc:
+                        raise NexusError(f"Unable to hand off {work_item_id or 'focused work'}: {exc}") from exc
+                    handoff_payload = {
+                        "workItem": work_item_id,
+                        "fromAgent": source_agent,
+                        "toAgent": target_agent,
+                        "reason": reason,
+                        "handoff": handoff.to_dict(),
+                        "workflow": workflow.snapshot.to_dict(),
+                        "team": team.snapshot(),
+                        "missionBudget": budget.snapshot(),
+                    }
+                    self.sessions.append(session, "agent_handoff", handoff_payload)
+                    await self._notify(on_event, "agent.handoff", handoff_payload)
+                    await self._notify(on_event, "brain.reflection", reflection.to_dict())
+                    await self._notify(on_event, "brain.progress", {
+                        "cycle": brain.cycle,
+                        "progressPercent": reflection.progress_percent,
+                        "focusId": reflection.focus_id,
+                        "modifiedWorkspace": brain.modified,
+                        "verificationObserved": brain.verified,
+                        "workGraph": [item.to_dict() for item in brain.work_items],
+                        "workflow": workflow.snapshot.to_dict(),
+                        "team": team.snapshot(),
+                        "missionBudget": budget.snapshot(),
+                        "worldModelRevision": world.revision,
+                    })
+                    run_guard.observe(
+                        json.dumps({"handoff": work_item_id, "from": source_agent, "to": target_agent}, sort_keys=True),
+                        progress=True,
+                    )
+                    state.iteration += 1
+                    continue
+
                 if "final" in action:
                     final_evidence = brain.final_evidence()
-                    await self._notify(on_event, "brain.completed", final_evidence)
+                    await self._notify(on_event, "brain.completed", {
+                        **final_evidence,
+                        "team": team.snapshot(),
+                        "missionBudget": budget.snapshot(),
+                    })
                     await self._notify(on_event, "verification.completed", {
                         "message": f"Completion gate passed with {ledger.count()} evidence record(s).",
                         "evidence": ledger.recent(16),
                         "brain": final_evidence,
+                        "team": team.snapshot(),
+                        "missionBudget": budget.snapshot(),
                     })
                     state.final = str(action["final"])
                     session.status = "completed"
@@ -353,14 +472,19 @@ class Orchestrator:
                         "claims": action.get("claims") or [],
                         "evidence": ledger.recent(100),
                         "brain": final_evidence,
+                        "team": team.snapshot(),
+                        "missionBudget": budget.snapshot(),
                     })
                     await self._notify(on_event, "report.ready", {
                         "content": state.final,
                         "evidence": ledger.recent(100),
                         "brain": final_evidence,
+                        "team": team.snapshot(),
+                        "missionBudget": budget.snapshot(),
                     })
                     return session
 
+                acted_focus_id = critique.focus_id or brain.focus_id
                 tool = action.get("tool") or {}
                 name = str(tool.get("name") or "")
                 arguments = dict(tool.get("arguments") or {})
@@ -369,12 +493,39 @@ class Orchestrator:
                 if on_status:
                     on_status(summary)
                 await self._notify(on_event, "stage", {"phase": "ACT", "message": summary})
+                descriptor = next((item for item in tool_descriptors if item["name"] == name), {})
+                try:
+                    capability = enforce_specialist_capability(
+                        active_manifest,
+                        descriptor or {"name": name, "risk": "read_only"},
+                    )
+                except SpecialistCapabilityError as exc:
+                    decision = {
+                        "agent": active_manifest.id,
+                        "tool": name,
+                        "detail": str(exc),
+                    }
+                    await self._notify(on_event, "agent.capability.blocked", decision)
+                    raise NexusError(str(exc)) from exc
+                await self._notify(on_event, "agent.capability.allowed", capability.to_dict())
+                try:
+                    budget.consume_tool(descriptor or {"name": name, "risk": "read_only"})
+                except BudgetExceeded as exc:
+                    await self._notify(on_event, "mission.budget.exceeded", {
+                        "metric": exc.metric.value,
+                        "used": exc.used,
+                        "limit": exc.limit,
+                        "tool": name,
+                        "budget": budget.snapshot(),
+                    })
+                    raise NexusError(str(exc)) from exc
                 await self._notify(on_event, "tool.started", {
                     "name": name,
                     "arguments": arguments,
                     "summary": summary,
-                    "focusId": brain.focus_id,
+                    "focusId": acted_focus_id,
                     "cycle": brain.cycle,
+                    "missionBudget": budget.snapshot(),
                 })
                 tool_result = await self.tools.execute(name, arguments, auto_approve=auto_approve)
                 record = {
@@ -402,7 +553,6 @@ class Orchestrator:
                 recovery.observe(name, tool_result.ok)
                 self.sessions.append(session, "tool_result", record)
                 await self._notify(on_event, "tool.completed", record)
-                descriptor = next((item for item in tool_descriptors if item["name"] == name), {})
                 reflection = brain.observe_tool(
                     name=name,
                     arguments=arguments,
@@ -425,7 +575,7 @@ class Orchestrator:
                     "progressPercent": reflection.progress_percent,
                 })
                 await self._notify(on_event, "brain.reflection", reflection.to_dict())
-                focus_item = brain.current_item()
+                focus_item = next((item for item in brain.work_items if item.id == acted_focus_id), None)
                 if focus_item is not None:
                     try:
                         workflow_node = workflow.get(focus_item.id)
@@ -436,8 +586,10 @@ class Orchestrator:
                                 evidence_ids=evidence_ids,
                                 verified=focus_item.status.value == "verified",
                             )
+                            team.complete(focus_item.id, evidence_ids=evidence_ids)
                         elif not tool_result.ok and workflow_node.status is NodeStatus.RUNNING:
                             workflow.fail(focus_item.id, tool_result.output[:500], retryable=True)
+                            team.fail(focus_item.id, tool_result.output[:500], retryable=True)
                     except WorkflowConflict:
                         pass
                 await self._notify(on_event, "brain.progress", {
@@ -448,6 +600,8 @@ class Orchestrator:
                     "verificationObserved": brain.verified,
                     "workGraph": [item.to_dict() for item in brain.work_items],
                     "workflow": workflow.snapshot.to_dict(),
+                    "team": team.snapshot(),
+                    "missionBudget": budget.snapshot(),
                     "worldModelRevision": world.revision,
                 })
 
@@ -468,6 +622,7 @@ class Orchestrator:
                     self.sessions.append(session, "replan", plan)
                     recovery.mark_repair()
                     workflow = DurableWorkflow.from_plan(plan, concurrency=strategy.parallelism)
+                    team = AgentTeamCoordinator.from_workflow(workflow, max_parallel=strategy.parallelism)
                     brain = CognitiveCore(
                         task=task,
                         profile=task_profile,
@@ -484,7 +639,12 @@ class Orchestrator:
                         for item in tool_descriptors
                         if item.get("name") in {entry.get("name") for entry in state.tool_results if entry.get("ok")}
                     )
-                    await self._notify(on_event, "plan.revised", {"plan": plan})
+                    await self._notify(on_event, "plan.revised", {
+                        "plan": plan,
+                        "workflow": workflow.snapshot.to_dict(),
+                        "team": team.snapshot(),
+                        "missionBudget": budget.snapshot(),
+                    })
                 state.iteration += 1
         except Exception as exc:
             session.status = "failed"

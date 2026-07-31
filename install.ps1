@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
-$NexusVersion = "0.5.0-alpha.33"
-$NexusPackageVersion = "0.5.0a33"
+$NexusVersion = "0.5.0-alpha.34"
+$NexusPackageVersion = "0.5.0a34"
 $SourceDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $SourceDir
 

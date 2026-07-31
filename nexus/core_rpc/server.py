@@ -51,6 +51,7 @@ from nexus.sessions.models import Session
 from nexus.setup import accept_agreement, complete_setup, setup_payload
 from nexus.skills import SkillRegistry, SkillRunner
 from nexus.runtime.kernel_v4 import COGNITIVE_PROTOCOL
+from nexus.runtime.fabric import mission_fabric_report
 from nexus.tui.commands import COMMAND_SPECS
 from nexus.utils.redaction import redact
 from nexus.core_rpc.protocol import (
@@ -285,6 +286,7 @@ class NexusCoreServer:
             "skill.run": self._skill_run,
             "agent.list": self._agent_list,
             "brain.status": self._brain_status,
+            "fabric.status": self._fabric_status,
             "memory.list": self._memory_list,
             "workspace.index": self._workspace_index,
             "diagnostics.run": self._diagnostics,
@@ -2015,6 +2017,9 @@ class NexusCoreServer:
 
     async def _agent_list(self, _params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
         return {"agents": list(AGENTS)}
+
+    async def _fabric_status(self, _params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
+        return mission_fabric_report()
 
     async def _brain_status(self, _params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
         return {

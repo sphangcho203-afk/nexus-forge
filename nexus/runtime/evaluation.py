@@ -4,10 +4,13 @@ from dataclasses import dataclass, field
 import json
 from typing import Any, Callable
 
-from nexus.providers.health import FailureCategory, classify_failure
+from nexus.providers.health import CircuitState, FailureCategory, ProviderHealthRegistry, classify_failure
 from nexus.runtime.intelligence import analyse_task
 from nexus.runtime.kernel_v4 import StrategyMode, select_strategy
 from nexus.runtime.workflow import DurableWorkflow, WorkflowNode
+from nexus.runtime.budgets import BudgetExceeded, MissionBudget, MissionBudgetLimits
+from nexus.runtime.team import AgentTeamCoordinator, TeamConflict
+from nexus.skills.registry import SkillBudget, SkillManifest, SkillStep
 
 
 EVALUATION_PROTOCOL = "NEXUS_EVALUATION_V1"
@@ -106,6 +109,57 @@ def _workflow_case() -> tuple[bool, str]:
     return ok, f"completed={snapshot['completed']}; revision={snapshot['revision']}"
 
 
+
+def _budget_case() -> tuple[bool, str]:
+    budget = MissionBudget(MissionBudgetLimits(
+        cycles=2, provider_calls=2, tool_calls=3, workspace_writes=1,
+        shell_calls=1, network_calls=1, estimated_tokens=1000, elapsed_seconds=60,
+    ))
+    budget.consume_tool({"name": "atomic_edit", "risk": "workspace_write"})
+    try:
+        budget.consume_tool({"name": "write_file", "risk": "workspace_write"})
+    except BudgetExceeded as exc:
+        return exc.metric.value == "workspace_writes", f"blocked={exc.metric.value}; utilisation={budget.utilisation()}"
+    return False, "workspace mutation was not bounded"
+
+
+def _team_case() -> tuple[bool, str]:
+    flow = DurableWorkflow.from_plan({"workstreams": [
+        {"id": "W01", "objective": "Map", "owner": "explorer"},
+        {"id": "W02", "objective": "Review", "owner": "reviewer"},
+    ]}, concurrency=1)
+    team = AgentTeamCoordinator.from_workflow(flow, max_parallel=1)
+    team.start("W01", agent="explorer")
+    capacity_blocked = False
+    try:
+        team.start("W02", agent="reviewer")
+    except TeamConflict:
+        capacity_blocked = True
+    team.complete("W01", evidence_ids=["E01"])
+    handoff = team.handoff("W02", to_agent="security", reason="security boundary")
+    ok = capacity_blocked and handoff.to_agent == "security" and team.get("W02").agent == "security"
+    return ok, f"capacityBlocked={capacity_blocked}; handoff={handoff.from_agent}->{handoff.to_agent}"
+
+
+def _provider_circuit_case() -> tuple[bool, str]:
+    registry = ProviderHealthRegistry(circuit_threshold=2)
+    registry.failure("primary", "connection refused")
+    row = registry.failure("primary", "connection refused")
+    ok = row.circuit_state is CircuitState.OPEN and not registry.begin_attempt("primary")
+    return ok, f"state={row.state.value}; circuit={row.circuit_state.value}; failures={row.consecutive_failures}"
+
+
+def _skill_contract_case() -> tuple[bool, str]:
+    manifest = SkillManifest(
+        id="evaluation-skill", name="Evaluation", description="Contract check", version="1.0.0",
+        permissions=("read_workspace",), capabilities=("read-context",),
+        budget=SkillBudget(max_steps=2, max_output_bytes=10000),
+        steps=(SkillStep("read_file", {"path": "README.md"}),),
+    )
+    payload = manifest.to_dict()
+    ok = payload["fingerprint"].startswith("skill_") and payload["budget"]["maxSteps"] == 2
+    return ok, f"fingerprint={payload['fingerprint']}; risk={payload['risk']}"
+
 def benchmark_cases() -> tuple[BenchmarkCase, ...]:
     return (
         BenchmarkCase(
@@ -151,6 +205,26 @@ def benchmark_cases() -> tuple[BenchmarkCase, ...]:
             "provider.malformed",
             "Malformed model responses receive a typed category.",
             lambda: _failure_case("JSON schema decode error", FailureCategory.MALFORMED),
+        ),
+        BenchmarkCase(
+            "mission.budget",
+            "Mission budgets block unbounded workspace mutation.",
+            _budget_case,
+        ),
+        BenchmarkCase(
+            "team.handoff",
+            "Specialist capacity and handoffs remain deterministic.",
+            _team_case,
+        ),
+        BenchmarkCase(
+            "provider.circuit",
+            "Repeated provider failures open a recovery circuit.",
+            _provider_circuit_case,
+        ),
+        BenchmarkCase(
+            "skill.contract",
+            "Skills declare stable identity, permissions, and execution budgets.",
+            _skill_contract_case,
         ),
     )
 

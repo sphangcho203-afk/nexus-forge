@@ -7,6 +7,8 @@ import json
 import re
 from typing import Any, Iterable
 
+from nexus.agents import MANIFESTS
+
 
 class LoopPhase(StrEnum):
     ORIENT = "ORIENT"
@@ -293,10 +295,13 @@ class CognitiveCore:
     @staticmethod
     def _action_fingerprint(action: dict[str, Any]) -> str:
         tool = action.get("tool") or {}
+        delegate = action.get("delegate") or {}
         value = {
             "final": bool("final" in action),
             "name": tool.get("name"),
             "arguments": tool.get("arguments") or {},
+            "delegateAgent": delegate.get("agent"),
+            "delegateWorkItem": delegate.get("workItem"),
             "focus": (action.get("brain") or {}).get("focus"),
         }
         return hashlib.sha256(json.dumps(value, sort_keys=True, default=str).encode()).hexdigest()
@@ -330,11 +335,37 @@ class CognitiveCore:
             )
             violations.extend(gate)
             phase = LoopPhase.REPORT
+        elif "delegate" in action:
+            phase = LoopPhase.DECIDE
+            delegate = action.get("delegate")
+            if not isinstance(delegate, dict):
+                violations.append("delegate must be an object")
+            else:
+                target = str(delegate.get("agent") or "").strip()
+                work_item = str(delegate.get("workItem") or self.focus_id or "").upper()
+                reason = str(delegate.get("reason") or "").strip()
+                current = self.current_item()
+                if not target:
+                    violations.append("delegate.agent is required")
+                elif target not in MANIFESTS:
+                    violations.append(f"unknown specialist: {target}")
+                elif current and target == current.owner:
+                    violations.append(f"work item {current.id} is already owned by {target}")
+                if not work_item:
+                    violations.append("delegate.workItem is required")
+                elif work_item != self.focus_id:
+                    violations.append("delegation may only transfer the current focused work item")
+                if not reason:
+                    violations.append("delegate.reason is required")
+                elif len(reason) < 12:
+                    warnings.append("Handoff reason is too brief to preserve useful context")
+                if not self.tool_evidence and target not in {"explorer", "architect", "research"}:
+                    warnings.append("Delegating implementation before inspection evidence may increase rework")
         else:
             tool = action.get("tool")
             phase = LoopPhase.ACT
             if not isinstance(tool, dict):
-                violations.append("action must contain a tool object or final")
+                violations.append("action must contain a tool object, delegate object, or final")
             else:
                 name = str(tool.get("name") or "")
                 arguments = tool.get("arguments")
@@ -362,11 +393,44 @@ class CognitiveCore:
             "cycle": self.cycle,
             "accepted": accepted,
             "focusId": focus,
-            "tool": str((action.get("tool") or {}).get("name") or "final"),
+            "tool": str((action.get("tool") or {}).get("name") or ("delegate" if "delegate" in action else "final")),
             "violations": violations,
             "warnings": warnings,
         })
         return critique
+
+
+    def observe_handoff(self, *, to_agent: str, reason: str, work_item_id: str | None = None) -> Reflection:
+        """Record a specialist transfer without falsely treating it as task evidence."""
+        target_id = (work_item_id or self.focus_id or "").upper()
+        item = next((row for row in self.work_items if row.id == target_id), None)
+        if item is None:
+            raise ValueError(f"Unknown work item for handoff: {target_id or '<none>'}")
+        previous = item.owner
+        item.owner = to_agent
+        item.status = WorkStatus.READY
+        self.focus_id = item.id
+        self.phase = LoopPhase.REFLECT
+        self.no_progress_cycles = 0
+        self.decision_log.append({
+            "cycle": self.cycle,
+            "accepted": True,
+            "focusId": item.id,
+            "tool": "delegate",
+            "fromAgent": previous,
+            "toAgent": to_agent,
+            "reason": reason[:500],
+            "violations": [],
+            "warnings": [],
+        })
+        return Reflection(
+            progress=True,
+            failure_class=None,
+            strategy=f"Handoff accepted. {to_agent} now owns {item.id}; continue from the existing evidence without repeating completed inspection.",
+            next_phase=LoopPhase.ORIENT,
+            focus_id=item.id,
+            progress_percent=self.progress_percent(),
+        )
 
     def completion_gate(self, *, evidence_required: bool, verification_required: bool) -> list[str]:
         violations: list[str] = []

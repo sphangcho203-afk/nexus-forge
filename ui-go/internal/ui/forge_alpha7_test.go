@@ -13,7 +13,7 @@ func TestAlpha7DefaultPaletteHasNoBackgroundColourBlocks(t *testing.T) {
 	if strings.Contains(output, "\x1b[7m") {
 		t.Fatalf("default interface must not use inverse background boxes: %q", output)
 	}
-	// Alpha.33 permits background colour only inside the compact NEXI pixel
+	// Alpha.34 permits background colour only inside the compact NEXI pixel
 	// portrait. A bounded count prevents the old full-screen panel fills from
 	// returning while allowing the character to be rendered honestly.
 	if count := strings.Count(output, "\x1b[48;5;"); count == 0 || count > 180 {

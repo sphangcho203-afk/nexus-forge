@@ -17,10 +17,10 @@ import (
 )
 
 const (
-	ProtocolVersion   = "1.1"
-	ReleaseVersion    = "0.5.0-alpha.33"
-	CommandSchema     = "a9e1b918b16e3201b48483b4d2b8c7b39a087c66c7d94a4e3f7e3e7a729516b6"
-	ComponentContract = "nexus-component-contract-v10"
+	ProtocolVersion   = "1.2"
+	ReleaseVersion    = "0.5.0-alpha.34"
+	CommandSchema     = "6f9d22f7c7d6ff576dd2c77b28c84bbaee07dfe5e56558a60279e72a70bd32da"
+	ComponentContract = "nexus-component-contract-v11"
 )
 
 type Event struct {
@@ -904,6 +904,12 @@ func (c *Client) ListAgents(ctx context.Context) ([]map[string]any, error) {
 func (c *Client) BrainStatus(ctx context.Context) (map[string]any, error) {
 	var result map[string]any
 	err := c.Call(ctx, "brain.status", map[string]any{}, &result)
+	return result, err
+}
+
+func (c *Client) FabricStatus(ctx context.Context) (map[string]any, error) {
+	var result map[string]any
+	err := c.Call(ctx, "fabric.status", map[string]any{}, &result)
 	return result, err
 }
 

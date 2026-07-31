@@ -17,8 +17,8 @@ def sha256(path: Path) -> str:
 
 
 def test_alpha33_identity_family_is_versioned_and_complete() -> None:
-    assert __version__ == "0.5.0-alpha.33"
-    assert COMPONENT_CONTRACT == "nexus-component-contract-v10"
+    assert __version__ == "0.5.0-alpha.34"
+    assert COMPONENT_CONTRACT == "nexus-component-contract-v11"
     brand = ROOT / "docs/assets/brand"
     required = {
         "logo-mark.svg",
@@ -34,15 +34,15 @@ def test_alpha33_identity_family_is_versioned_and_complete() -> None:
     }
     assert required <= {path.name for path in brand.iterdir() if path.is_file()}
     manifest = json.loads((brand / "manifest.json").read_text())
-    assert manifest["release"] == "0.5.0-alpha.33"
+    assert manifest["release"] == "0.5.0-alpha.34"
     assert manifest["source"] == "docs/assets/nexi-operator-source.png"
     assert len(manifest["files"]) >= 10
 
 
 def test_alpha33_actual_media_manifest_matches_every_capture() -> None:
-    actual = ROOT / "docs/assets/actual/alpha33"
+    actual = ROOT / "docs/assets/actual/alpha34"
     manifest = json.loads((actual / "manifest.json").read_text())
-    assert manifest["version"] == "0.5.0-alpha.33"
+    assert manifest["version"] == "0.5.0-alpha.34"
     assert manifest["renderer"] == "ui-go/cmd/nexus-render"
     assert len(manifest["captures"]) >= 8
     names = {entry["name"] for entry in manifest["captures"]}
@@ -58,7 +58,7 @@ def test_alpha33_actual_media_manifest_matches_every_capture() -> None:
     } <= names
     for entry in manifest["captures"]:
         assert entry["actual"] is True
-        assert entry["version"] == "0.5.0-alpha.33"
+        assert entry["version"] == "0.5.0-alpha.34"
         ansi = actual / f"{entry['name']}.ansi"
         png = actual / f"{entry['name']}.png"
         assert sha256(ansi) == entry["ansi_sha256"]
@@ -76,16 +76,16 @@ def test_alpha33_readme_is_truthful_progressive_and_complete() -> None:
         "First-run journey",
         "Failure and recovery",
         "Privacy and credentials",
-        "Current Alpha.33 limitations",
-        "docs/assets/actual/alpha33/manifest.json",
+        "Current Alpha.34 limitations",
+        "docs/assets/actual/alpha34/manifest.json",
         "terminal-idle-keyboard.png",
         "terminal-recovery.png",
         "terminal-complete.png",
     ):
         assert required in readme
-    assert "hero-alpha32" not in readme
-    assert "0.5.0-alpha.32" not in readme
-    assert "mission_alpha32" not in (ROOT / "docs" / "assets" / "actual" / "alpha33" / "terminal-working.ansi").read_text()
+    assert "hero-alpha33" not in readme
+    assert "0.5.0-alpha.33" not in readme
+    assert "mission_alpha33" not in (ROOT / "docs" / "assets" / "actual" / "alpha34" / "terminal-working.ansi").read_text()
     assert "promotional brand artwork" in readme
     assert "same renderer included" not in readme or "generated" in readme
 
@@ -106,7 +106,7 @@ def test_alpha33_terminal_assets_are_generated_from_the_canonical_character() ->
 def test_alpha33_publicly_displayed_commands_exist_in_the_contract() -> None:
     valid = {spec.name for spec in COMMAND_SPECS}
     ansi_escape = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
-    actual = ROOT / "docs/assets/actual/alpha33"
+    actual = ROOT / "docs/assets/actual/alpha34"
     for path in actual.glob("*.ansi"):
         plain = ansi_escape.sub("", path.read_text(errors="ignore"))
         displayed = set(re.findall(r"(?<![\w/])/[a-z][a-z0-9-]*", plain))

@@ -246,7 +246,7 @@ func renderMobile(m *Model, width, height, frame int, p palette) string {
 			p,
 		),
 		truncateANSI(
-			p.secondary+fmt.Sprintf("WORK %d  ·  EVIDENCE %d  ·  BLOCKERS %d  ·  TEAM %d", m.MissionWorkCount, m.MissionEvidence, m.MissionBlockers, m.MissionTeamCount)+reset,
+			p.secondary+fmt.Sprintf("WORK %d  ·  EVIDENCE %d  ·  BLOCKERS %d  ·  TEAM %d  ·  BUDGET %d%%", m.MissionWorkCount, m.MissionEvidence, m.MissionBlockers, m.MissionTeamCount, m.MissionBudgetPct)+reset,
 			width,
 			p,
 		),
@@ -870,6 +870,7 @@ func mobileExecutionLines(m *Model, width, frame int, p palette) []string {
 		p.secondary+bold+"MISSION CONTEXT // LIVE"+reset,
 		joinSides(p.info+"FILES "+reset+p.primary+fmt.Sprintf("%d", m.FileCount)+reset, p.info+"TOOLS "+reset+p.primary+fmt.Sprintf("%d", m.ToolCount)+reset, width, p),
 		joinSides(p.info+"TEAM "+reset+p.primary+fmt.Sprintf("%d", max(m.MissionTeamCount, m.AgentCount))+reset, p.info+"LEDGER "+reset+p.primary+fmt.Sprintf("REV %d", m.MissionRevision)+reset, width, p),
+		joinSides(p.info+"BUDGET "+reset+p.primary+fmt.Sprintf("%d%%", m.MissionBudgetPct)+reset, p.info+"REMAIN "+reset+p.primary+fmt.Sprintf("TOOLS %d · WRITES %d", m.MissionBudgetTools, m.MissionBudgetWrites)+reset, width, p),
 		joinSides(p.info+"ROUTE "+reset+p.primary+truncate(m.ActiveRoute(), max(10, width/2))+reset, p.info+"HEALTH "+reset+p.success+strings.ToUpper(defaultText(m.ProviderHealth, "ready"))+reset, width, p),
 		"",
 		p.secondary+bold+"NEXT CHECKPOINT // PROOF BEFORE COMPLETION"+reset,

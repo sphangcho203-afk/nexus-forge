@@ -74,6 +74,7 @@ _COMMAND_SPECS: tuple[CommandSpec, ...] = (
     CommandSpec("/tools", "Inspect tools, schemas, and risk levels", category="workspace"),
     CommandSpec("/agents", "Inspect specialist agents", category="workspace"),
     CommandSpec("/brain", "Inspect the cognitive core, loop, gates, and recovery policy", category="workspace"),
+    CommandSpec("/fabric", "Inspect mission budgets, agent teams, provider circuits, and skill contracts", category="mission"),
     CommandSpec("/memory", "Inspect persistent memory records", category="workspace"),
     CommandSpec("/mission", "Open the canonical mission control summary", category="mission"),
     CommandSpec("/evidence", "Inspect evidence and verification records for the active mission", category="mission"),

@@ -1,5 +1,16 @@
 # Changelog
 
+
+## 0.5.0-alpha.34
+
+- Added governed Mission Fabric with bounded autonomy budgets.
+- Added provider-proposed specialist handoffs with durable ownership and evidence continuity.
+- Enforced specialist capability scopes independently of mission auto-approval.
+- Added provider circuit breakers, half-open recovery probes, and route activity.
+- Upgraded skills to fingerprinted permission/risk/budget contracts.
+- Added `/fabric`, budget telemetry, expanded deterministic evaluation, and stronger CI.
+- Bumped JSON-RPC to `1.2` and the core/native contract to `nexus-component-contract-v11`.
+
 ## 0.5.0-alpha.33
 
 - Rebuilt portrait Termux startup around a mission-first home surface.

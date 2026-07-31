@@ -2,8 +2,8 @@
 set -eu
 umask 077
 
-NEXUS_VERSION="0.5.0-alpha.33"
-NEXUS_PACKAGE_VERSION="0.5.0a33"
+NEXUS_VERSION="0.5.0-alpha.34"
+NEXUS_PACKAGE_VERSION="0.5.0a34"
 NEXUS_SOURCE_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
 if [ -n "${TERMUX_VERSION:-}" ] || [ -d "/data/data/com.termux/files/usr" ]; then
