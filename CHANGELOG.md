@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0-alpha.26
+
+- Add a hash-chained, append-only mission event ledger.
+- Add deterministic canonical `MissionState` replay.
+- Add mission lifecycle, provider health, focus, work graph, evidence, permission, recovery, and report state.
+- Add `mission.list`, `mission.get`, and `mission.events` RPC methods.
+- Emit canonical `mission.state` snapshots to the native interface.
+- Replace the mobile command masthead with a mission-oriented control surface.
+- Add mission replay, tamper detection, permission, quota, RPC, and native-render regressions.
+- Bump the core/native protocol to `0.8` and component contract to v3.
+
 ## 0.5.0-alpha.25
 
 - Remove raw `Type ACCEPT` gates from Termux, POSIX, and Windows installers.

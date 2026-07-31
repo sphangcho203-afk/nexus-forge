@@ -28,9 +28,9 @@ def test_commit_rewrite_does_not_use_mutated_active_python() -> None:
 
 def test_installer_and_wheel_versions_match() -> None:
     text = INSTALLER.read_text(encoding="utf-8")
-    assert 'VERSION="0.5.0-alpha.25"' in text
-    assert "nexus_termux_agent-0.5.0a25-py3-none-any.whl" in text
-    assert "Bundled alpha.25 wheel" in text
+    assert 'VERSION="0.5.0-alpha.26"' in text
+    assert "nexus_termux_agent-0.5.0a26-py3-none-any.whl" in text
+    assert "Bundled alpha.26 wheel" in text
 
 
 def test_installer_defers_agreement_to_the_native_first_run_interface() -> None:

@@ -47,6 +47,9 @@ def test_rpc_restores_core_systems(tmp_path: Path):
         initialized = call(proc, 1, "initialize", client_initialize_params("test-client"))
         assert initialized["capabilities"]["commands"] is True
         assert initialized["capabilities"]["verticalSlice"] is False
+        assert initialized["capabilities"]["canonicalMissionState"] is True
+        assert initialized["capabilities"]["missionEventLedger"] is True
+        assert initialized["capabilities"]["deterministicReplay"] is True
 
         commands = call(proc, 2, "commands.list")["commands"]
         names = {item["name"] for item in commands}

@@ -7,8 +7,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT.parent
-DISPLAY_VERSION = "0.5.0-alpha.25"
-PACKAGE_VERSION = "0.5.0a25"
+DISPLAY_VERSION = "0.5.0-alpha.26"
+PACKAGE_VERSION = "0.5.0a26"
 ZIP_PATH = OUT_DIR / f"nexus-agent-v{DISPLAY_VERSION}.zip"
 CHECKSUM_PATH = OUT_DIR / f"nexus-agent-v{DISPLAY_VERSION}.zip.sha256"
 WHEEL_SOURCE = ROOT / "dist" / f"nexus_termux_agent-{PACKAGE_VERSION}-py3-none-any.whl"

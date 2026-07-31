@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img alt="Release" src="https://img.shields.io/badge/release-0.5.0--alpha.25-A970FF?style=for-the-badge&labelColor=0B0A10">
+  <img alt="Release" src="https://img.shields.io/badge/release-0.5.0--alpha.26-A970FF?style=for-the-badge&labelColor=0B0A10">
   <img alt="Python core" src="https://img.shields.io/badge/core-Python-22D3EE?style=for-the-badge&labelColor=0B0A10">
   <img alt="Go interface" src="https://img.shields.io/badge/interface-Go-67E8F9?style=for-the-badge&labelColor=0B0A10">
   <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-4ADE80?style=for-the-badge&labelColor=0B0A10">
@@ -82,15 +82,16 @@ Read the deeper design documents:
 - [`docs/protocol-v0.5.md`](docs/protocol-v0.5.md)
 - [`docs/permissions.md`](docs/permissions.md)
 - [`docs/tools.md`](docs/tools.md)
-- [`docs/brand.md`](docs/brand.md)
 
 ---
 
-## Cognitive Core v3
+## Canonical Mission Runtime + Cognitive Core v3
 
 <p align="center">
   <img src="docs/assets/cognitive-loop.svg" width="100%" alt="NEXUS Cognitive Core v3 loop">
 </p>
+
+Alpha.26 adds a hash-chained, append-only mission ledger. The native interface, provider adapters, recovery system, and reports now consume one deterministic `MissionState` instead of reconstructing progress from transcript fragments. A mission can be replayed after restart and audited event by event.
 
 Every connected provider receives the same structured state:
 
@@ -158,6 +159,10 @@ Each specialist defines a mission, operating doctrine, preferred tools, evidence
 
 ### Reliability
 
+- Canonical mission state reconstructed from a versioned event ledger
+- SHA-256 hash chaining detects tampered or truncated mission history
+- Mission RPC endpoints for state, summaries, and event inspection
+- Native mission surface for status, focus, progress, provider health, and ledger revision
 - Versioned runtime installation and atomic upgrades
 - Core/native compatibility verification
 - Session ledger and crash-report quarantine
@@ -350,7 +355,7 @@ Each release is expected to pass:
 - Archive integrity and checksum verification
 - Secret and prohibited-file scanning
 
-Exact alpha.25 verification results are recorded in [`BUILD_REPORT.md`](BUILD_REPORT.md).
+Exact alpha.26 verification results are recorded in [`BUILD_REPORT.md`](BUILD_REPORT.md).
 
 ---
 

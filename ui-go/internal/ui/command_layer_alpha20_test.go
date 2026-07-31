@@ -9,7 +9,7 @@ import (
 
 func TestCommandLayerMobileEngineMatchesLockedDirection(t *testing.T) {
 	model := NewModel("/tmp/nexus-agent", "mock", "nexus-mock", nil)
-	model.Version = "0.5.0-alpha.25"
+	model.Version = "0.5.0-alpha.26"
 	model.GitBranch = "main"
 	model.SkipBoot()
 	model.OpenDeck("ENGINE  choose how NEXUS thinks", "Enter use/sign in · t test · e details · Esc close", "select_engine", []OverlayItem{
@@ -20,7 +20,7 @@ func TestCommandLayerMobileEngineMatchesLockedDirection(t *testing.T) {
 
 	rendered := Render(model, 72, 40, 0)
 	for _, expected := range []string{
-		"NEXUS // COMMAND α.25", "nexus-agent/main", "ACCESS", "BALANCED",
+		"NEXUS // MISSION α.26", "nexus-agent/main", "ACCESS", "BALANCED",
 		"ENGINE  choose how NEXUS thinks", "ChatGPT account", "Enter use/sign in",
 		"NEXUS may be wrong", "\x1b[1;97;48;5;24m",
 	} {

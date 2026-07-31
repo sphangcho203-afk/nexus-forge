@@ -274,6 +274,13 @@ type Model struct {
 	Permission         string
 	SessionID          string
 	TaskID             string
+	MissionID          string
+	MissionStatus      string
+	MissionProgress    int
+	MissionFocusID     string
+	MissionFocus       string
+	MissionRevision    int
+	ProviderHealth     string
 	Phase              string
 	Agent              string
 	Theme              string
@@ -331,26 +338,28 @@ func NewModel(workspace, provider, providerModel string, commandSpecs []protocol
 	now := localNow()
 	probe := ProbeWorkspace(workspace)
 	model := &Model{
-		Version:       protocol.ReleaseVersion,
-		Workspace:     workspace,
-		WorkspaceKind: probe.Kind,
-		GitBranch:     probe.Branch,
-		FileCount:     probe.FileCount,
-		Provider:      provider,
-		ProviderModel: providerModel,
-		Bridge:        "native",
-		BridgeName:    "NEXUS Native",
-		Permission:    "balanced",
-		Phase:         "READY",
-		Agent:         "orchestrator",
-		Theme:         "forge-graphite",
-		Motion:        "full",
-		Layout:        "system",
-		Started:       now,
-		BootUntil:     now.Add(4200 * time.Millisecond),
-		PhaseChanged:  now,
-		Commands:      commands,
-		Messages:      nil,
+		Version:        protocol.ReleaseVersion,
+		Workspace:      workspace,
+		WorkspaceKind:  probe.Kind,
+		GitBranch:      probe.Branch,
+		FileCount:      probe.FileCount,
+		Provider:       provider,
+		ProviderModel:  providerModel,
+		Bridge:         "native",
+		BridgeName:     "NEXUS Native",
+		Permission:     "balanced",
+		Phase:          "READY",
+		MissionStatus:  "idle",
+		ProviderHealth: "ready",
+		Agent:          "orchestrator",
+		Theme:          "forge-graphite",
+		Motion:         "full",
+		Layout:         "system",
+		Started:        now,
+		BootUntil:      now.Add(4200 * time.Millisecond),
+		PhaseChanged:   now,
+		Commands:       commands,
+		Messages:       nil,
 	}
 	model.AddActivity("CORE", "JSON-RPC bridge", "ONLINE", "Python core connected", "")
 	model.AddActivity("UI", "FORGE renderer", "READY", "System console active", "")
@@ -672,9 +681,56 @@ func (m *Model) assistantIndex(taskID string) int {
 	return -1
 }
 
+func numericInt(value any) int {
+	switch typed := value.(type) {
+	case int:
+		return typed
+	case int64:
+		return int(typed)
+	case float64:
+		return int(typed)
+	case json.Number:
+		parsed, _ := typed.Int64()
+		return int(parsed)
+	default:
+		return 0
+	}
+}
+
 func (m *Model) ApplyEvent(event protocol.Event) {
 	data := event.Data
 	switch event.Type {
+	case "mission.state":
+		m.MissionID = stringValue(data["missionId"])
+		if taskID := stringValue(data["taskId"]); taskID != "" {
+			m.TaskID = taskID
+		}
+		if status := stringValue(data["status"]); status != "" {
+			m.MissionStatus = status
+			switch strings.ToLower(status) {
+			case "running", "waiting", "recovering", "created":
+				m.Busy = true
+			case "completed", "failed", "cancelled", "paused":
+				m.Busy = false
+			}
+		}
+		if phase := stringValue(data["phase"]); phase != "" {
+			m.SetPhase(phase)
+		}
+		if provider := stringValue(data["provider"]); provider != "" {
+			m.Provider = provider
+		}
+		if providerModel := stringValue(data["model"]); providerModel != "" {
+			m.ProviderModel = providerModel
+		}
+		if agent := stringValue(data["agent"]); agent != "" {
+			m.Agent = agent
+		}
+		m.ProviderHealth = stringValue(data["providerHealth"])
+		m.MissionFocusID = stringValue(data["focusId"])
+		m.MissionFocus = stringValue(data["focus"])
+		m.MissionProgress = numericInt(data["progressPercent"])
+		m.MissionRevision = numericInt(data["revision"])
 	case "phase.changed":
 		if phase, ok := data["phase"].(string); ok {
 			m.SetPhase(phase)

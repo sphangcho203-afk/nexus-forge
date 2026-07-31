@@ -21,7 +21,7 @@ func main() {
 
 func previewModel(state string) *ui.Model {
 	model := ui.NewModel("/data/data/com.termux/files/home/nexus-agent", "bridge", "codex", nil)
-	model.Version = "0.5.0-alpha.25"
+	model.Version = "0.5.0-alpha.26"
 	model.SkipBoot()
 	model.GitBranch = "main"
 	model.FileCount = 217

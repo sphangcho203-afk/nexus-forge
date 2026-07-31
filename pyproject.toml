@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nexus-termux-agent"
-version = "0.5.0a25"
+version = "0.5.0a26"
 description = "A branded, provider-agnostic terminal AI agent for desktop and mobile repositories"
 readme = "README.md"
 requires-python = ">=3.11"

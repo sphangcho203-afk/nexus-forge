@@ -23,7 +23,7 @@ from nexus.bridges.registry import get_bridge_spec
 from nexus.bridges.store import BridgeSessionStore
 from nexus.config.loader import ensure_default_config, get_last_load_report, load_config, save_config
 from nexus.config.models import ProviderConfig
-from nexus.constants import DEFAULT_BRIDGE_SESSION_PATH, DEFAULT_DB_PATH, DEFAULT_SESSION_DIR
+from nexus.constants import DEFAULT_BRIDGE_SESSION_PATH, DEFAULT_DB_PATH, DEFAULT_MISSION_DIR, DEFAULT_SESSION_DIR
 from nexus.exceptions import (
     NexusError, ProviderError, SessionError, ToolError, ValidationError, WorkspaceError,
 )
@@ -38,6 +38,7 @@ from nexus.runtime.conversation import conversation_payload, conversation_slice,
 from nexus.runtime.mentions import context_block, resolve_mentions
 from nexus.runtime.capabilities import detect_model_capabilities
 from nexus.runtime.intelligence import TaskKind, analyse_task
+from nexus.runtime.mission import MissionLedgerError, MissionStore
 from nexus.runtime.brain import build_governed_bridge_prompt
 from nexus.runtime.checkpoints import CheckpointManager
 from nexus.runtime.crash_reports import write_crash_report
@@ -101,6 +102,7 @@ class NexusCoreServer:
         self.credentials = CredentialStore()
         self.events = EventFactory()
         self.sessions = SessionManager(DEFAULT_SESSION_DIR)
+        self.missions = MissionStore(DEFAULT_MISSION_DIR)
         self.memory = MemoryManager(MemoryDatabase(DEFAULT_DB_PATH))
         self.checkpoints = CheckpointManager(DEFAULT_CHECKPOINT_DIR, self.workspace)
         self.bridge_sessions = BridgeSessionStore(DEFAULT_BRIDGE_SESSION_PATH)
@@ -123,13 +125,69 @@ class NexusCoreServer:
         task_id: str | None = None,
         data: dict[str, Any] | None = None,
     ) -> None:
+        payload = data or {}
         event = self.events.create(
             event_type,
             session_id=session_id,
             task_id=task_id,
-            data=data,
+            data=payload,
         )
+
+        mission_state = None
+        # Token deltas are transient presentation events. Persisting them would
+        # make durable mission ledgers grow with every streamed text fragment
+        # while adding no replay value. Canonical state is updated only by
+        # durable engineering events.
+        if task_id and event_type not in {"mission.state", "model.delta"}:
+            try:
+                if self.missions.exists(task_id):
+                    mission_state = self.missions.append(task_id, event_type, payload)
+            except MissionLedgerError as exc:
+                warning = self.events.create(
+                    "mission.ledger.failed",
+                    session_id=session_id,
+                    task_id=task_id,
+                    data={
+                        "message": redact(str(exc)),
+                        "action": "Run nexus health and preserve the mission ledger before continuing.",
+                    },
+                )
+                await self.transport.write(event_notification(warning))
+
         await self.transport.write(event_notification(event))
+        if mission_state is not None:
+            snapshot = self.events.create(
+                "mission.state",
+                session_id=session_id,
+                task_id=task_id,
+                data=mission_state.to_ui_dict(),
+            )
+            await self.transport.write(event_notification(snapshot))
+
+    def _create_mission(
+        self,
+        *,
+        task_id: str,
+        session_id: str,
+        task: str,
+        provider: str,
+        model: str,
+        agent: str,
+        mode: str,
+    ) -> dict[str, Any]:
+        state = self.missions.create(
+            mission_id=task_id,
+            session_id=session_id,
+            task_id=task_id,
+            task=task,
+            provider=provider,
+            model=model,
+            agent=agent,
+            workspace=str(self.workspace),
+            permission_mode=self.config.agent.permission_mode,
+            mode=mode,
+        )
+        return state.to_dict()
 
     async def run(self) -> None:
         while not self._stopping:
@@ -183,6 +241,9 @@ class NexusCoreServer:
             "session.list": self._session_list,
             "session.resume": self._session_resume,
             "session.fork": self._session_fork,
+            "mission.list": self._mission_list,
+            "mission.get": self._mission_get,
+            "mission.events": self._mission_events,
             "checkpoint.list": self._checkpoint_list,
             "checkpoint.create": self._checkpoint_create,
             "checkpoint.restore": self._checkpoint_restore,
@@ -292,6 +353,9 @@ class NexusCoreServer:
                 "recoveryPlanning": True,
                 "sessionResume": True,
                 "sessionFork": True,
+                "canonicalMissionState": True,
+                "missionEventLedger": True,
+                "deterministicReplay": True,
                 "checkpoints": True,
                 "atomicTransactions": True,
                 "modelCapabilities": True,
@@ -379,6 +443,11 @@ class NexusCoreServer:
             "startupWarnings": list(self.startup_warnings),
             "activeBridge": self.config.bridges.active,
             "bridgeSessionMappings": self.bridge_sessions.inspect()["mappings"],
+            "activeMission": (
+                self.missions.state(str(params.get("taskId"))).summary()
+                if params.get("taskId") and self.missions.exists(str(params.get("taskId")))
+                else None
+            ),
         }
 
     async def _bridge_list(self, _params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
@@ -483,6 +552,29 @@ class NexusCoreServer:
             "messages": conversation_payload(child, exclude_last_user=False, max_messages=200, max_characters=500_000),
         }
 
+    async def _mission_list(self, params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
+        limit = max(1, min(200, int(params.get("limit") or 50)))
+        return {"missions": [state.summary() for state in self.missions.list_states(limit)]}
+
+    async def _mission_get(self, params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
+        mission_id = str(params.get("missionId") or params.get("taskId") or "").strip()
+        if not mission_id:
+            raise RPCError(-32602, "missionId is required")
+        try:
+            return self.missions.state(mission_id, refresh=True).to_dict()
+        except MissionLedgerError as exc:
+            raise RPCError(-32060, "Mission state is unavailable", {"detail": redact(str(exc))}) from exc
+
+    async def _mission_events(self, params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
+        mission_id = str(params.get("missionId") or params.get("taskId") or "").strip()
+        if not mission_id:
+            raise RPCError(-32602, "missionId is required")
+        try:
+            events = self.missions.events(mission_id)
+        except MissionLedgerError as exc:
+            raise RPCError(-32060, "Mission ledger is unavailable", {"detail": redact(str(exc))}) from exc
+        return {"missionId": mission_id, "events": [event.to_dict() for event in events]}
+
     async def _checkpoint_list(self, params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
         limit = max(1, min(int(params.get("limit") or 30), 100))
         return {"checkpoints": [item.to_dict() for item in self.checkpoints.list(limit)]}
@@ -535,6 +627,10 @@ class NexusCoreServer:
         except Exception as exc:
             raise RPCError(-32040, "Unable to update session", {"detail": str(exc)}) from exc
         task_id = f"task_{uuid4().hex[:12]}"
+        self._create_mission(
+            task_id=task_id, session_id=session_id, task=content, provider=provider, model=model,
+            agent="orchestrator", mode="chat",
+        )
 
         await self.transport.write(
             response(
@@ -643,6 +739,10 @@ class NexusCoreServer:
         except Exception as exc:
             raise RPCError(-32040, "Unable to update session", {"detail": str(exc)}) from exc
         task_id = f"plan_{uuid4().hex[:12]}"
+        self._create_mission(
+            task_id=task_id, session_id=session_id, task=task_text, provider=provider, model=model,
+            agent="planner", mode="plan",
+        )
         await self.transport.write(response(request_id, {"accepted": True, "taskId": task_id}))
         task = asyncio.create_task(self._run_plan(task_id, session_id, task_text, provider, model))
         self._track_task(task_id, task)
@@ -691,6 +791,10 @@ class NexusCoreServer:
             except Exception as exc:
                 raise RPCError(-32040, "Unable to update session", {"detail": str(exc)}) from exc
             task_id = f"bridge_{uuid4().hex[:12]}"
+            self._create_mission(
+                task_id=task_id, session_id=session_id, task=task_text, provider=selected_bridge, model=model,
+                agent=selected_bridge, mode="bridge",
+            )
             await self.transport.write(
                 response(
                     request_id,
@@ -721,6 +825,10 @@ class NexusCoreServer:
         except Exception as exc:
             raise RPCError(-32040, "Unable to update session", {"detail": str(exc)}) from exc
         task_id = f"turn_{uuid4().hex[:12]}"
+        self._create_mission(
+            task_id=task_id, session_id=session_id, task=task_text, provider=provider, model=model,
+            agent=profile.agent, mode="direct" if direct else "agent",
+        )
         await self.transport.write(
             response(
                 request_id,

@@ -45,7 +45,7 @@ def test_stdio_rpc_vertical_slice(tmp_path: Path):
         proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": client_initialize_params("test-client")}) + "\n")
         proc.stdin.flush()
         response, seen = _read_until(proc, lambda p: p.get("id") == 1)
-        assert response["result"]["protocolVersion"] == "0.7"
+        assert response["result"]["protocolVersion"] == "0.8"
         assert any(item.get("params", {}).get("type") == "core.ready" for item in seen)
 
         proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "session.create", "params": {"provider": "mock", "model": "nexus-mock"}}) + "\n")
@@ -78,6 +78,33 @@ def test_stdio_rpc_vertical_slice(tmp_path: Path):
         assert "message.accepted" in event_types
         assert "model.delta" in event_types
         assert "model.request.completed" in event_types
+        assert "mission.state" in event_types
+        mission_snapshots = [
+            p["params"]["data"]
+            for p in messages
+            if p.get("method") == "event" and p.get("params", {}).get("type") == "mission.state"
+        ]
+        assert mission_snapshots
+        assert all("activity" not in snapshot for snapshot in mission_snapshots)
+
+        proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 41, "method": "mission.get", "params": {"missionId": task_id}}) + "\n")
+        proc.stdin.flush()
+        mission_response, _ = _read_until(proc, lambda p: p.get("id") == 41)
+        mission = mission_response["result"]
+        assert mission["missionId"] == task_id
+        assert mission["status"] == "completed"
+        assert mission["progressPercent"] == 100
+        assert mission["eventCount"] >= 5
+        assert mission["lastEventHash"]
+
+        proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 42, "method": "mission.events", "params": {"missionId": task_id}}) + "\n")
+        proc.stdin.flush()
+        events_response, _ = _read_until(proc, lambda p: p.get("id") == 42)
+        mission_events = events_response["result"]["events"]
+        assert mission_events[0]["type"] == "mission.created"
+        assert mission_events[-1]["type"] == "task.completed"
+        assert "model.delta" not in {item["type"] for item in mission_events}
+        assert [item["sequence"] for item in mission_events] == list(range(1, len(mission_events) + 1))
 
         proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 4, "method": "shutdown", "params": {}}) + "\n")
         proc.stdin.flush()

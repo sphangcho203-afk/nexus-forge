@@ -1,51 +1,49 @@
-# NEXUS 0.5.0-alpha.25 — Native First Run
+# NEXUS FORGE 0.5.0-alpha.26 — Canonical Mission Runtime
 
-Alpha.25 turns installation and first launch into one coherent product flow.
-The installer now installs and verifies software only. It does not ask the user
-to type a magic word and it does not record agreement acceptance on the user's
-behalf.
+Alpha.26 is the first implementation release of the NEXUS 1.0 foundation reset.
+It replaces fragmented runtime interpretation with one durable, replayable
+mission state.
 
-## Product flow
+## Added
 
-```text
-INSTALL
-  → VERIFY PACKAGE
-  → STAGE CORE + NATIVE UI
-  → VERIFY COMPONENT CONTRACT
-  → ACTIVATE ATOMICALLY
-  → LAUNCH NEXUS
-  → NATIVE INITIALIZATION
-```
+- Append-only JSONL mission ledgers.
+- SHA-256 event hash chaining and strict sequence validation.
+- Deterministic `MissionState` reducer and replay.
+- Mission lifecycle, phase, provider health, focus, work graph, tool, evidence,
+  permission, recovery, and report state.
+- `mission.list`, `mission.get`, and `mission.events` RPC methods.
+- `mission.state` snapshots after persisted runtime events.
+- Compact native snapshots that expose current mission state without
+  rebroadcasting the complete activity, evidence, and tool history.
+- Native Mission surface showing mission ID, status, progress, provider health,
+  focus, work item, and ledger revision.
+- Mission restart, replay, tamper, quota, and permission regressions.
 
-The first launch opens a four-stage full-screen interface:
+## Changed
 
-1. **Welcome** — explains what setup will configure.
-2. **Safe use** — reviews repository, account, review, and permission boundaries.
-3. **Change control** — selects strict, balanced, or autonomous permissions.
-4. **Engine path** — starts offline, opens Provider Control, or opens Agent Hub.
+- Protocol version: `0.8`.
+- Component contract: `nexus-component-contract-v3`.
+- The mobile masthead is now `NEXUS // MISSION` rather than a generic command
+  shell label.
+- Active mission rendering is driven by canonical core state.
+- Cognitive events now include work-graph snapshots required by mission replay.
+- Provider token-stream fragments remain live UI events but are excluded from
+  the durable mission ledger.
 
-Navigation uses the same interface grammar as the rest of NEXUS: arrows,
-Enter, and Escape. No shell-only agreement ceremony remains.
+## Reliability boundary
 
-## Setup integrity
+The ledger validates stored state, but Alpha.26 does not yet implement the full
+NEXUS 1.0 branching workflow engine or multi-agent write locking. Those remain
+tracked architecture epics.
 
-- Agreement acceptance and setup completion are separate persisted states.
-- The installer never writes either state.
-- Setup state is stored privately and atomically.
-- `/setup` reopens the guided configuration later.
-- Headless environments retain an explicit yes/no fallback through
-  `nexus setup`; ordinary `nexus` launches the native experience.
+## Verification
 
-## No decorative commands
+The release is accepted only after:
 
-The core/native command contract now includes `/setup`. Startup is blocked if
-the Python core advertises any command the compiled interface cannot execute,
-or if the interface expects a command the core does not advertise.
-
-## Compatibility
-
-- Cognitive Core: `NEXUS_COGNITIVE_CORE_V3`
-- RPC protocol: `0.7`
-- Component contract: `nexus-component-contract-v2`
-- Existing credentials, provider profiles, sessions, memory, permissions,
-  checkpoints, and bridge logins are preserved.
+- the complete Python suite passes;
+- the complete Go suite passes;
+- Go race and vet checks pass;
+- mission replay and tamper tests pass;
+- packaged wheel and ZIP installation succeed;
+- Linux native protocol smoke succeeds;
+- Android ARM64 and all desktop binaries are rebuilt from the same source.

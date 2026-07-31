@@ -6,14 +6,3 @@ dist/
 build/
 *.egg-info/
 .nexus/
-.env.*
-!.env.example
-*.pem
-*.key
-*.p12
-*.pfx
-auth.json
-credentials*.json
-secrets.*
-config.local.*
-*.log

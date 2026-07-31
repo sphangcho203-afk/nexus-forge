@@ -10,16 +10,16 @@ import (
 
 func TestMobileWorkspaceKeepsTheBrandedArchitectureVisible(t *testing.T) {
 	model := NewModel("/tmp/nexus-agent", "mock", "nexus-mock", nil)
-	model.Version = "0.5.0-alpha.25"
+	model.Version = "0.5.0-alpha.26"
 	model.GitBranch = "main"
 	model.FileCount = 217
 	model.SkipBoot()
 
 	rendered := Render(model, 72, 60, 0)
 	for _, expected := range []string{
-		"◆ NEXUS // COMMAND",
-		"SPACE",
-		"nexus-agent/main",
+		"◆ NEXUS // MISSION",
+		"MISSION",
+		"IDLE",
 		"ENGINE",
 		"ACCESS",
 		"SYSTEM MAP",
@@ -66,8 +66,8 @@ func TestMobileWorkingStateShowsLabeledExecutionInsteadOfGenericWorking(t *testi
 		"04 VERIFY",
 		"Repository map",
 		"Updating auth broker",
-		"TASK FIELD // CONTROLLED",
-		"AUTHORIZATION",
+		"MISSION FIELD // CANONICAL",
+		"LEDGER",
 		"CHANGE POLICY",
 		"Enter steer",
 		"Tab queue",

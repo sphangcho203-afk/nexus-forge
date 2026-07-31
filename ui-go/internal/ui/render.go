@@ -200,34 +200,43 @@ func renderTiny(m *Model, width, height, frame int, p palette) string {
 func renderMobile(m *Model, width, height, frame int, p palette) string {
 	state := "READY"
 	stateStyle := p.success
+	if m.MissionStatus != "" && m.MissionStatus != "idle" {
+		state = strings.ToUpper(strings.ReplaceAll(m.MissionStatus, "_", " "))
+	}
 	if m.Busy {
-		state = strings.ToUpper(m.Phase)
 		stateStyle = p.warning
-	} else if m.LastFailure != nil {
-		state = "PROVIDER ISSUE"
+	} else if strings.Contains(state, "FAILED") || m.LastFailure != nil {
 		stateStyle = p.failure
 	}
 	project := filepath.Base(m.Workspace)
 	if m.GitBranch != "" {
 		project += "/" + m.GitBranch
 	}
+	missionLabel := "IDLE"
+	if m.MissionID != "" {
+		missionLabel = truncate(m.MissionID, max(8, width/3))
+	}
+	providerHealth := strings.ToUpper(strings.ReplaceAll(m.ProviderHealth, "_", " "))
+	if providerHealth == "" {
+		providerHealth = "UNKNOWN"
+	}
 	header := []string{
 		joinSides(
-			p.brand+bold+"◆ NEXUS // COMMAND "+compactRelease(m.Version)+reset,
+			p.brand+bold+"◆ NEXUS // MISSION "+compactRelease(m.Version)+reset,
 			stateStyle+bold+state+reset,
 			width,
 			p,
 		),
 		joinSides(
-			p.secondary+"SPACE"+reset+"  "+p.primary+truncate(project, max(8, width/2-8))+reset+
-				p.ghost+fmt.Sprintf(" · %d files", m.FileCount)+reset,
-			p.secondary+"ACCESS"+reset+"  "+p.warning+strings.ToUpper(m.Permission)+reset,
+			p.secondary+"MISSION"+reset+" "+p.primary+missionLabel+reset+
+				p.ghost+fmt.Sprintf(" · %d%%", m.MissionProgress)+reset,
+			p.secondary+"ACCESS"+reset+" "+p.warning+strings.ToUpper(m.Permission)+reset,
 			width,
 			p,
 		),
 		joinSides(
 			p.secondary+"ENGINE"+reset+" "+p.info+truncate(m.ActiveRoute(), max(10, width/2-9))+reset,
-			p.secondary+"SESSION"+reset+" "+p.primary+"LOCAL"+reset,
+			p.secondary+"LINK"+reset+" "+p.primary+truncate(providerHealth, max(8, width/3))+reset,
 			width,
 			p,
 		),
@@ -276,12 +285,16 @@ func renderMobile(m *Model, width, height, frame int, p palette) string {
 		bodyHeight = 1
 	}
 	if len(conversation) == 0 {
-		conversation = mobileIdleLines(m, width, bodyHeight, p)
+		if m.MissionID != "" && m.Busy {
+			conversation = mobileTaskFieldLines(m, width, bodyHeight, p)
+		} else {
+			conversation = mobileIdleLines(m, width, bodyHeight, p)
+		}
 	}
 	start := max(0, len(conversation)-bodyHeight-m.Scroll)
 	end := min(len(conversation), start+bodyHeight)
 	body := append([]string(nil), conversation[start:end]...)
-	if m.Busy && len(body) < bodyHeight {
+	if m.Busy && m.MissionID == "" && len(body) < bodyHeight {
 		body = append(body, mobileTaskFieldLines(m, width, bodyHeight-len(body), p)...)
 	}
 	for len(body) < bodyHeight {
@@ -482,15 +495,23 @@ func mobileTaskFieldLines(m *Model, width, height int, p palette) []string {
 		return nil
 	}
 	task := taskLabel(m)
+	focus := strings.TrimSpace(m.MissionFocus)
+	if focus == "" {
+		focus = "Waiting for a mission contract"
+	}
+	missionStatus := strings.ToUpper(strings.ReplaceAll(m.MissionStatus, "_", " "))
+	if missionStatus == "" || missionStatus == "IDLE" {
+		missionStatus = "READY"
+	}
 	rows := []string{
-		p.border + "╭─" + reset + " " + p.secondary + "TASK FIELD // CONTROLLED" + reset + p.ghost + "  " + task + reset,
+		p.border + "╭─" + reset + " " + p.secondary + "MISSION FIELD // CANONICAL" + reset + p.ghost + "  " + task + reset,
+		p.border + "│" + reset + " " + p.info + "STATUS" + reset + "       " + p.primary + missionStatus + fmt.Sprintf(" · %d%%", m.MissionProgress) + reset,
+		p.border + "│" + reset + " " + p.info + "FOCUS" + reset + "        " + p.primary + truncate(focus, max(8, width-21)) + reset,
+		p.border + "│" + reset + " " + p.info + "WORK ITEM" + reset + "    " + p.primary + firstNonEmpty(m.MissionFocusID, "UNASSIGNED") + reset,
 		p.border + "│" + reset + " " + p.info + "SCOPE" + reset + "        " + p.primary + truncate(filepath.Base(m.Workspace), max(8, width-21)) + reset,
 		p.border + "│" + reset + " " + p.info + "ROUTE" + reset + "        " + p.primary + truncate(m.ActiveRoute(), max(8, width-21)) + reset,
-		p.border + "│" + reset + " " + p.info + "AUTHORIZATION" + reset + " " + p.primary + "provider-owned browser session" + reset,
 		p.border + "│" + reset + " " + p.info + "CHANGE POLICY" + reset + " " + p.primary + strings.ToUpper(m.Permission) + " · scoped approval" + reset,
-		p.border + "│" + reset + " " + p.info + "CHECKPOINT" + reset + "   " + p.primary + "atomic change ledger armed" + reset,
-		p.border + "│" + reset + " " + p.info + "SIDE CHANNEL" + reset + " " + p.brand + "/btw" + reset + p.primary + " available without interruption" + reset,
-		p.border + "│" + reset + " " + p.warning + "NEXT" + reset + "         " + p.primary + "verify changed paths and report evidence" + reset,
+		p.border + "│" + reset + " " + p.warning + "LEDGER" + reset + "       " + p.primary + fmt.Sprintf("revision %d · replayable", m.MissionRevision) + reset,
 	}
 	if height == 1 {
 		return []string{rows[0]}
@@ -898,6 +919,15 @@ func centerANSI(text string, width int) string {
 	return strings.Repeat(" ", padding) + text
 }
 
+func firstNonEmpty(values ...string) string {
+	for _, value := range values {
+		if strings.TrimSpace(value) != "" {
+			return value
+		}
+	}
+	return ""
+}
+
 func renderNotice(m *Model, width int, p palette) []string {
 	if m.Notice == nil {
 		return nil
@@ -950,7 +980,11 @@ func renderHeader(m *Model, width, frame int, p palette) []string {
 		routeValue = m.ActiveRoute()
 	}
 	route := fmt.Sprintf("%s%s%s %s%s%s", p.secondary, routeLabel, reset, p.primary, truncate(routeValue, 34), reset)
-	context := fmt.Sprintf("%sSPACE%s %s%s%s  %sACCESS%s %s", p.secondary, reset, p.primary, space, reset, p.secondary, reset, m.Permission)
+	mission := "IDLE"
+	if m.MissionID != "" {
+		mission = fmt.Sprintf("%s · %d%%", truncate(m.MissionID, 18), m.MissionProgress)
+	}
+	context := fmt.Sprintf("%sSPACE%s %s%s%s  %sMISSION%s %s  %sACCESS%s %s", p.secondary, reset, p.primary, space, reset, p.secondary, reset, mission, p.secondary, reset, m.Permission)
 	meta := joinSides(route, context, width, p)
 
 	phase := compactPhaseRail(m, width, frame, p)

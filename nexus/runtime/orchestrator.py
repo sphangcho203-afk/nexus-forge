@@ -213,6 +213,7 @@ class Orchestrator:
             "workstreams": len(brain.work_items),
             "invariants": len(brain.invariants),
             "progressPercent": brain.progress_percent(),
+            "snapshot": brain.snapshot(),
         })
 
         ledger.add(EvidenceRecord(
@@ -233,6 +234,7 @@ class Orchestrator:
                     "focusId": cycle["focusId"],
                     "focus": cycle["focus"],
                     "progressPercent": cycle["progressPercent"],
+                    "workGraph": [item.to_dict() for item in brain.work_items],
                 })
                 context = {
                     "task": task,
@@ -378,6 +380,7 @@ class Orchestrator:
                     "focusId": reflection.focus_id,
                     "modifiedWorkspace": brain.modified,
                     "verificationObserved": brain.verified,
+                    "workGraph": [item.to_dict() for item in brain.work_items],
                 })
 
                 should_replan = recovery.should_replan(self.max_repairs)

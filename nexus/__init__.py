@@ -1,2 +1,2 @@
 """NEXUS terminal agent."""
-__version__ = "0.5.0-alpha.25"
+__version__ = "0.5.0-alpha.26"
