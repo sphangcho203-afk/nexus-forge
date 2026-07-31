@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="390" viewBox="0 0 1600 390" role="img" aria-label="NEXUS cognitive loop">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#07070C"/><stop offset="0.52" stop-color="#0C0A16"/><stop offset="1" stop-color="#07131A"/></linearGradient>
+  <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#A970FF" stroke-opacity="0.08" stroke-width="1"/></pattern>
+</defs>
+<rect width="1600" height="390" rx="30" fill="url(#bg)"/><rect width="1600" height="390" rx="30" fill="url(#grid)"/>
+<text x="70" y="70" fill="#F7F4FF" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="34" font-weight="800">COGNITIVE CORE V3</text>
+<text x="70" y="105" fill="#8B8499" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="17">A governed loop with explicit observation, verification, and recovery.</text>
+<path d="M120 220H1480" stroke="#A970FF" stroke-opacity="0.24" stroke-width="4"/>
+<g font-family="Inter,Segoe UI,Arial,sans-serif" font-size="14" font-weight="800" text-anchor="middle">
+  <g transform="translate(120,220)"><circle r="39" fill="#15111F" stroke="#C084FC"/><text y="5" fill="#E9D5FF">ORIENT</text></g>
+  <g transform="translate(270,220)"><circle r="39" fill="#15111F" stroke="#A970FF"/><text y="5" fill="#DDD6FE">PLAN</text></g>
+  <g transform="translate(420,220)"><circle r="39" fill="#12141D" stroke="#67E8F9"/><text y="5" fill="#CFFAFE">DECIDE</text></g>
+  <g transform="translate(570,220)"><circle r="39" fill="#17130E" stroke="#FBBF24"/><text y="5" fill="#FDE68A">CRITIC</text></g>
+  <g transform="translate(720,220)"><circle r="39" fill="#11181A" stroke="#22D3EE"/><text y="5" fill="#A5F3FC">ACT</text></g>
+  <g transform="translate(870,220)"><circle r="39" fill="#11181A" stroke="#38BDF8"/><text y="5" fill="#BAE6FD">OBSERVE</text></g>
+  <g transform="translate(1020,220)"><circle r="39" fill="#101810" stroke="#4ADE80"/><text y="5" fill="#BBF7D0">VERIFY</text></g>
+  <g transform="translate(1170,220)"><circle r="39" fill="#15111F" stroke="#A970FF"/><text y="5" fill="#DDD6FE">REFLECT</text></g>
+  <g transform="translate(1320,220)"><circle r="39" fill="#17110F" stroke="#FB7185"/><text y="5" fill="#FECDD3">RECOVER</text></g>
+  <g transform="translate(1480,220)"><circle r="39" fill="#101810" stroke="#4ADE80"/><text y="5" fill="#BBF7D0">REPORT</text></g>
+</g>
+<g fill="#A970FF" opacity="0.55"><path d="M190 212l14 8-14 8z"/><path d="M340 212l14 8-14 8z"/><path d="M490 212l14 8-14 8z"/><path d="M640 212l14 8-14 8z"/><path d="M790 212l14 8-14 8z"/><path d="M940 212l14 8-14 8z"/><path d="M1090 212l14 8-14 8z"/><path d="M1240 212l14 8-14 8z"/><path d="M1390 212l14 8-14 8z"/></g>
+<text x="800" y="330" text-anchor="middle" fill="#9D97AA" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="15">NO BLIND RETRIES  ·  NO UNSUPPORTED COMPLETION  ·  NO CHANGE WITHOUT EVIDENCE</text>
+</svg>
