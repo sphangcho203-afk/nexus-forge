@@ -13,7 +13,7 @@ func TestAlpha12StartsWithCleanConversation(t *testing.T) {
 	if len(model.Messages) != 0 {
 		t.Fatalf("expected a clean conversation, got %d cards", len(model.Messages))
 	}
-	if model.Version != "0.5.0-alpha.32" {
+	if model.Version != "0.5.0-alpha.33" {
 		t.Fatalf("unexpected version %s", model.Version)
 	}
 }

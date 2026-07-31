@@ -1,0 +1,56 @@
+{
+  "schema": "nexus-nexi-states-v1",
+  "source": "docs/assets/nexi-operator-source.png",
+  "states": {
+    "ready": {
+      "label": "READY",
+      "glyph": "\u25cf",
+      "accent": 84
+    },
+    "orient": {
+      "label": "ORIENT",
+      "glyph": "\u25cc",
+      "accent": 45
+    },
+    "plan": {
+      "label": "PLAN",
+      "glyph": "\u25c7",
+      "accent": 141
+    },
+    "act": {
+      "label": "ACT",
+      "glyph": "\u25c6",
+      "accent": 214
+    },
+    "verify": {
+      "label": "VERIFY",
+      "glyph": "\u2713",
+      "accent": 84
+    },
+    "approval": {
+      "label": "APPROVAL",
+      "glyph": "?",
+      "accent": 214
+    },
+    "recover": {
+      "label": "RECOVER",
+      "glyph": "\u21bb",
+      "accent": 203
+    },
+    "complete": {
+      "label": "COMPLETE",
+      "glyph": "\u2713",
+      "accent": 84
+    },
+    "offline": {
+      "label": "OFFLINE",
+      "glyph": "\u25cb",
+      "accent": 245
+    },
+    "error": {
+      "label": "ERROR",
+      "glyph": "\u00d7",
+      "accent": 203
+    }
+  }
+}

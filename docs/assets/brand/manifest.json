@@ -1,0 +1,21 @@
+{
+  "schema": "nexus-identity-manifest-v1",
+  "release": "0.5.0-alpha.33",
+  "generated_at": "2026-07-31T21:35:15.301850+00:00",
+  "source": "docs/assets/nexi-operator-source.png",
+  "files": {
+    "docs/assets/brand/logo-mark-mono.svg": "5ef695e550ab3803b09a561d10a506f7c82564a91e08f82f426306ac8fdfa572",
+    "docs/assets/brand/logo-mark.svg": "f88e5fac29098f7b941a2f1531cae799f28c8dbca2dfb2f63f2fe58f756fcc0a",
+    "docs/assets/brand/nexi-avatar.png": "e51fae8eeae5e1efe68d11bc2a9e6830733020e67f0c66526a2fc835886a3043",
+    "docs/assets/brand/nexi-bust.png": "2124cb7175e8ce99905bef30d830e27dc51274745030e2c3006d2972ca5eecb3",
+    "docs/assets/brand/nexi-hero.png": "1311746d4b0df6ad611591250b715e40f7e8cf1785616b9a45856314bed7c5c3",
+    "docs/assets/brand/nexi-sticker.png": "6fd345519524c9e71d95fc18de404d7a648400143892b05f869b40d3a564c338",
+    "docs/assets/brand/social-avatar.png": "17b71e76f38fcfe1145150c65fc2f44ed7a3fa19c5229d2310631fa74c6858f8",
+    "docs/assets/brand/wordmark-horizontal.svg": "279e85c652404a9d1f47274f038d0b9b4ed096bfd0492157544a17763ebe379a",
+    "docs/assets/terminal/nexi-compact.txt": "eaedfbf493f5de7a36a5b8f18fe6e99be18831d97b524799a987e39b7d1ffbce",
+    "docs/assets/terminal/nexi-micro.txt": "ece1a70ba9f06545ea0f6f76bf4e2d4107c4566d183f3df7e8e1d2d9eb4dc46a",
+    "docs/assets/terminal/nexi-wide.txt": "fc942fceb6761d5efbc760de5866b7d043b0b672261508bebe75b4b89e651a2a",
+    "docs/assets/terminal/states.json": "204f313b7b085c219c25c4b19518010b995cb815fcda6a3c6199202c90463403",
+    "ui-go/internal/ui/nexi_sprite_gen.go": "ba97c318db5aca668ca89739a4e18ef0fe0661a11b5fee32843f38646ec4fabd"
+  }
+}

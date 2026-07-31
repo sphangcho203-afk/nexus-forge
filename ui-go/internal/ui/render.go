@@ -208,6 +208,7 @@ func renderTiny(m *Model, width, height, frame int, p palette) string {
 }
 
 func renderMobile(m *Model, width, height, frame int, p palette) string {
+	sizeClass := classifyTerminal(width, height)
 	state, glyph, stateStyle := missionStateVisual(m, p)
 	project := filepath.Base(m.Workspace)
 	if m.GitBranch != "" {
@@ -252,6 +253,15 @@ func renderMobile(m *Model, width, height, frame int, p palette) string {
 		mobilePhaseRail(m, width, frame, p),
 		"",
 	}
+	if sizeClass == sizeCompact {
+		header = []string{
+			header[0],
+			header[2],
+			header[3],
+			mobilePhaseRail(m, width, frame, p),
+			"",
+		}
+	}
 
 	notices := renderNotice(m, width, p)
 	panel := mobilePanelLines(m, width, height, frame, p)
@@ -275,6 +285,13 @@ func renderMobile(m *Model, width, height, frame int, p palette) string {
 		truncateANSI(controls, width, p),
 		p.ghost + "NEXUS may be wrong · review important changes · uncertainty is reported" + reset,
 	}
+	if sizeClass == sizeCompact {
+		footer = []string{
+			joinSides(p.brand+bold+"COMMAND DECK // "+mode+reset, p.ghost+inputModeLabel(m)+reset, width, p),
+			truncateANSI(p.brand+bold+"▸ "+reset+p.input+input+reset, width, p),
+			truncateANSI(controls, width, p),
+		}
+	}
 
 	available := height - len(header) - len(notices) - len(footer)
 	if available < 1 {
@@ -288,6 +305,29 @@ func renderMobile(m *Model, width, height, frame int, p palette) string {
 	case len(conversation) > 0:
 		body = append(body, p.brand+bold+"SEMANTIC TIMELINE // MISSION EVENTS"+reset, "")
 		body = append(body, conversation...)
+		if m.LastFailure != nil {
+			recovery := mobileRecoveryLines(m, width, p)
+			room := available - len(body)
+			if room > 2 {
+				body = append(body, "")
+				room--
+				if len(recovery) > room {
+					recovery = recovery[:room]
+				}
+				body = append(body, recovery...)
+			}
+		} else if !m.Busy && (strings.EqualFold(m.MissionStatus, "completed") || strings.EqualFold(m.Phase, "done")) {
+			completion := mobileCompletionLines(m, width, p)
+			room := available - len(body)
+			if room > 2 {
+				body = append(body, "")
+				room--
+				if len(completion) > room {
+					completion = completion[:room]
+				}
+				body = append(body, completion...)
+			}
+		}
 		if m.Busy {
 			execution := mobileExecutionLines(m, width, frame, p)
 			room := available - len(body)
@@ -315,9 +355,10 @@ func renderMobile(m *Model, width, height, frame int, p palette) string {
 		gap := available - len(body)
 		topPad := gap / 4
 		if !m.Busy && m.Overlay == nil {
-			// Mission Home should feel inhabited, not float at the bottom of an
-			// empty screen. Keep a small breathing margin below the masthead.
-			topPad = min(2, gap)
+			// Mission Home is a designed stage, not a status dump pinned to the
+			// ceiling. Distribute spare rows around the content while preserving
+			// the Command Deck at the bottom.
+			topPad = min(gap, max(2, gap/3))
 		}
 		centered := make([]string, 0, available)
 		centered = append(centered, make([]string, topPad)...)
@@ -504,69 +545,12 @@ func compactRelease(version string) string {
 }
 
 func operatorMood(m *Model) string {
-	status := strings.ToUpper(defaultText(m.MissionStatus, "ready"))
-	switch {
-	case m.LastFailure != nil || strings.Contains(status, "FAILED"):
-		return "concerned"
-	case m.Busy:
-		return "focused"
-	case status == "COMPLETED" || strings.EqualFold(m.Phase, "DONE"):
-		return "proud"
-	case status == "WAITING" || status == "PAUSED":
-		return "curious"
-	default:
-		return "ready"
-	}
+	label, _, _ := nexiState(m)
+	return strings.ToLower(strings.ReplaceAll(label, " ", "_"))
 }
 
 func operatorMascotLines(m *Model, width int, frame int, p palette) []string {
-	leftEye, rightEye, mouth := "●", "●", "⌄"
-	switch operatorMood(m) {
-	case "focused":
-		leftEye, rightEye, mouth = "◆", "◆", "─"
-	case "concerned":
-		leftEye, rightEye, mouth = "×", "×", "﹏"
-	case "proud":
-		leftEye, rightEye, mouth = "⌃", "⌃", "ᴗ"
-	case "curious":
-		leftEye, rightEye, mouth = "●", "?", "·"
-	}
-	antenna := "◆"
-	if m.Motion == "full" && frame%4 == 1 {
-		antenna = "◇"
-	}
-	rows := []string{
-		"              " + antenna,
-		"         ╭╲  ╭─────╮  ╱╮",
-		"        ╱██╲ │     │ ╱██╲",
-		"       ▐███▌ │ " + leftEye + " " + rightEye + " │ ▐███▌",
-		"       ▐███▌ ╰─ " + mouth + " ─╯ ▐███▌",
-		"        ╲██╱ ╭─◈─╮ ╲██╱",
-		"         ╰───┤ N ├───╯",
-		"             ╰───╯",
-		"        NEXI // OPERATOR CORE",
-	}
-	if width < 58 {
-		rows = []string{
-			"          " + antenna,
-			"     ╭╲╭───╮╱╮",
-			"   ╭─┤│" + leftEye + " " + rightEye + "│├─╮",
-			"   │ ╰─" + mouth + "─╯ │",
-			"   ╰─╮ ◈ ╭─╯",
-			"     ╰─N─╯",
-			"   NEXI // CORE",
-		}
-	}
-	for index, row := range rows {
-		style := p.brand + bold
-		if index == len(rows)-1 {
-			style = p.info + bold
-		} else if index == 2 {
-			style = p.primary + bold
-		}
-		rows[index] = centerANSI(style+row+reset, width)
-	}
-	return rows
+	return nexiTerminalLines(m, width, 32, frame, p)
 }
 
 func pixelForgeWordmark(width int, p palette) []string {
@@ -593,7 +577,7 @@ func mobileIdleLines(m *Model, width, height int, p palette) []string {
 		p.secondary + "Describe the outcome. NEXUS will contract, plan, act, verify, and report." + reset,
 		"",
 	}
-	lines = append(lines, operatorMascotLines(m, width, frame, p)...)
+	lines = append(lines, nexiTerminalLines(m, width, height, frame, p)...)
 	lines = append(lines,
 		"",
 		p.info+bold+"START A MISSION"+reset,
@@ -625,6 +609,9 @@ func mobileIdleLines(m *Model, width, height int, p palette) []string {
 	}
 	lines = append(lines,
 		"",
+		p.brand+bold+"OPERATOR NOTE"+reset,
+		p.secondary+"Tell me what finished looks like. I will map the work, ask before risky changes, and report what I can prove."+reset,
+		"",
 		p.ghost+"/run TASK · /providers · /mission · /help commands · @file context · !shell approved"+reset,
 	)
 	if len(lines) > height {
@@ -636,14 +623,7 @@ func mobileIdleLines(m *Model, width, height int, p palette) []string {
 			p.primary + bold + "Terminal intelligence that gets things done." + reset,
 			"",
 		}
-		compactMascot := []string{
-			centerANSI(p.brand+bold+"      ◇"+reset, width),
-			centerANSI(p.brand+bold+"  ╭╲╭─────╮╱╮"+reset, width),
-			centerANSI(p.primary+bold+"  │  ◕   ◕  │"+reset, width),
-			centerANSI(p.brand+bold+"  ╰─── ᴗ ───╯"+reset, width),
-			centerANSI(p.info+bold+"NEXI // OPERATOR CORE"+reset, width),
-		}
-		compact = append(compact, compactMascot...)
+		compact = append(compact, nexiTerminalLines(m, width, height, frame, p)...)
 		compact = append(compact,
 			p.info+bold+"START A MISSION"+reset,
 			p.brand+"01 "+reset+p.primary+"BUILD"+reset+p.ghost+"    implement or refactor with proof"+reset,
@@ -899,6 +879,37 @@ func mobileExecutionLines(m *Model, width, frame int, p palette) []string {
 	return lines
 }
 
+func mobileRecoveryLines(m *Model, width int, p palette) []string {
+	lines := append([]string{}, nexiSignalLines(width, "RECOVERY READY", "↻", 203, p)...)
+	lines = append(lines,
+		"",
+		p.failure+bold+"STATE PRESERVED // CHECKPOINT READY"+reset,
+		p.success+"✓ "+reset+p.secondary+fmt.Sprintf("%d evidence record(s) retained", m.MissionEvidence)+reset,
+		p.success+"✓ "+reset+p.secondary+"Workspace checkpoint remains available"+reset,
+		p.success+"✓ "+reset+p.secondary+"Mission history and provider failure are recorded"+reset,
+		"",
+		p.info+bold+"NEXT SAFE ACTION"+reset,
+		p.brand+"› /retry"+reset+p.secondary+" retry the last request"+reset,
+		p.brand+"› /providers"+reset+p.secondary+" switch or repair the route"+reset,
+		p.brand+"› /evidence"+reset+p.secondary+" inspect what was already proven"+reset,
+	)
+	return lines
+}
+
+func mobileCompletionLines(m *Model, width int, p palette) []string {
+	lines := append([]string{}, nexiSignalLines(width, "VERIFIED COMPLETE", "✓", 84, p)...)
+	lines = append(lines,
+		"",
+		p.success+bold+"MISSION COMPLETE // EVIDENCE BACKED"+reset,
+		p.secondary+fmt.Sprintf("Evidence %d  ·  Blockers %d  ·  Ledger revision %d", m.MissionEvidence, m.MissionBlockers, m.MissionRevision)+reset,
+		p.success+"✓ "+reset+p.secondary+"Requested outcome reported with observed proof"+reset,
+		p.success+"✓ "+reset+p.secondary+"Uncertainty remains explicit instead of hidden"+reset,
+		"",
+		p.info+bold+"NEXT"+reset+p.ghost+"  /evidence full proof · /new fresh mission · /changes workspace diff"+reset,
+	)
+	return lines
+}
+
 func mobilePanelLines(m *Model, width, height, frame int, p palette) []string {
 	if m.Overlay == nil && !m.CommandOpen {
 		return nil
@@ -975,8 +986,9 @@ func mobilePanelLines(m *Model, width, height, frame int, p palette) []string {
 			p.warning+bold+"CHANGE CONTROL // OPERATOR DECISION"+reset,
 			p.ghost+"One request. One explicit scope. No silent permission expansion."+reset,
 			"",
-			p.info+bold+"REQUEST"+reset,
 		)
+		lines = append(lines, nexiSignalLines(width, "OPERATOR DECISION", "?", 214, p)...)
+		lines = append(lines, "", p.info+bold+"REQUEST"+reset)
 		for _, line := range WrapText(overlay.Question, max(8, width-3)) {
 			lines = append(lines, p.secondary+"▎ "+line+reset)
 		}
@@ -988,6 +1000,8 @@ func mobilePanelLines(m *Model, width, height, frame int, p palette) []string {
 			p.ghost+"NEXUS has not contacted the provider or changed the workspace."+reset,
 			"",
 		)
+		lines = append(lines, nexiSignalLines(width, "MISSION CHECKPOINT", "?", 214, p)...)
+		lines = append(lines, "")
 		for _, line := range strings.Split(overlay.Question, "\n") {
 			trimmed := strings.TrimSpace(line)
 			if trimmed == "" {

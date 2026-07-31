@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 220" role="img" aria-label="NEXUS FORGE wordmark">
+  <rect width="1000" height="220" rx="28" fill="#09080F"/>
+  <text x="52" y="132" fill="#A970FF" font-family="monospace" font-size="112" font-weight="800" letter-spacing="8">NEXUS</text>
+  <text x="590" y="128" fill="#22D3EE" font-family="monospace" font-size="54" font-weight="700" letter-spacing="13">FORGE</text>
+  <path d="M52 166h896" stroke="#3D285D" stroke-width="4"/>
+</svg>

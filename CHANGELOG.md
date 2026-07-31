@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0-alpha.32
+## 0.5.0-alpha.33
 
 - Rebuilt portrait Termux startup around a mission-first home surface.
 - Added the NEXI pixel operator identity and simplified primary N mark.
@@ -8,7 +8,7 @@
 - Centered and shortened the boot sequence with real progress and live time.
 - Added distinct boot, idle, work, approval, recovery, and completion states.
 - Added actual renderer captures and an explicit screenshot-integrity contract.
-- Bumped the core/native contract to `nexus-component-contract-v9`.
+- Bumped the core/native contract to `nexus-component-contract-v10`.
 - Retained supervised native recovery and closed-stdin Codex transport.
 
 ## 0.5.0-alpha.31

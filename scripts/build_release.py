@@ -15,8 +15,8 @@ from nexus.build_info import COMPONENT_CONTRACT, PROTOCOL_VERSION
 from nexus.component_integrity import COMMAND_SCHEMA
 
 OUT_DIR = ROOT.parent
-DISPLAY_VERSION = "0.5.0-alpha.32"
-PACKAGE_VERSION = "0.5.0a32"
+DISPLAY_VERSION = "0.5.0-alpha.33"
+PACKAGE_VERSION = "0.5.0a33"
 ZIP_PATH = OUT_DIR / f"nexus-agent-v{DISPLAY_VERSION}.zip"
 CHECKSUM_PATH = OUT_DIR / f"nexus-agent-v{DISPLAY_VERSION}.zip.sha256"
 WHEEL_SOURCE = ROOT / "dist" / f"nexus_termux_agent-{PACKAGE_VERSION}-py3-none-any.whl"
@@ -55,8 +55,8 @@ def allowed(path: Path) -> bool:
 def require_release_inputs() -> None:
     if __version__ != DISPLAY_VERSION:
         raise SystemExit(f"Python release mismatch: {__version__} != {DISPLAY_VERSION}")
-    if PROTOCOL_VERSION != "1.1" or COMPONENT_CONTRACT != "nexus-component-contract-v9":
-        raise SystemExit("Protocol/component identity is not Alpha.32")
+    if PROTOCOL_VERSION != "1.1" or COMPONENT_CONTRACT != "nexus-component-contract-v10":
+        raise SystemExit("Protocol/component identity is not Alpha.33")
     if not WHEEL_SOURCE.is_file():
         raise SystemExit(f"Missing release wheel: {WHEEL_SOURCE}")
     missing = [name for name in REQUIRED_BINARIES if not (ROOT / "bin" / name).is_file()]
@@ -70,7 +70,7 @@ def require_release_inputs() -> None:
         timeout=5,
     )
     if completed.returncode != 0 or completed.stdout.strip() != DISPLAY_VERSION:
-        raise SystemExit("Linux native release marker does not match Alpha.32")
+        raise SystemExit("Linux native release marker does not match Alpha.33")
 
 
 def build_archive() -> tuple[int, str]:

@@ -8,28 +8,28 @@ import (
 
 func TestAlpha32PortraitTermuxUsesMissionHomeNotDesktopTranscript(t *testing.T) {
 	model := NewModel("/tmp/nexus-forge", "mock", "nexus-mock", nil)
-	model.Version = "0.5.0-alpha.32"
+	model.Version = "0.5.0-alpha.33"
 	model.SkipBoot()
 	rendered := stripANSI(Render(model, 88, 74, 0))
 	for _, expected := range []string{
-		"NEXUS FORGE // MISSION", "MISSION HOME", "NEXI // OPERATOR CORE",
+		"NEXUS FORGE // MISSION", "MISSION HOME", "NEXI // READY",
 		"START A MISSION", "Terminal intelligence that gets things done.",
 		"COMMAND DECK // SEND",
 	} {
 		if !strings.Contains(rendered, expected) {
-			t.Fatalf("alpha.32 portrait surface missing %q:\n%s", expected, rendered)
+			t.Fatalf("alpha.33 portrait surface missing %q:\n%s", expected, rendered)
 		}
 	}
 	for _, retired := range []string{"CONVERSATION", "CHAT / OUTPUT", "READY FOR INSTRUCTION\n\n\n\n\n"} {
 		if strings.Contains(rendered, retired) {
-			t.Fatalf("alpha.32 portrait surface retained retired state %q:\n%s", retired, rendered)
+			t.Fatalf("alpha.33 portrait surface retained retired state %q:\n%s", retired, rendered)
 		}
 	}
 }
 
 func TestAlpha32LiveMissionMatchesDocumentedSemanticSurface(t *testing.T) {
 	model := NewModel("/tmp/nexus-forge", "mock", "nexus-mock", nil)
-	model.Version = "0.5.0-alpha.32"
+	model.Version = "0.5.0-alpha.33"
 	model.SkipBoot()
 	model.Messages = []Message{
 		{Role: "YOU", Status: "SENT", Text: "Harden the API gateway", Time: localNow()},
@@ -55,18 +55,18 @@ func TestAlpha32LiveMissionMatchesDocumentedSemanticSurface(t *testing.T) {
 		"Applying rate limits", "52%", "COMMAND DECK // STEER",
 	} {
 		if !strings.Contains(rendered, expected) {
-			t.Fatalf("alpha.32 live mission missing %q:\n%s", expected, rendered)
+			t.Fatalf("alpha.33 live mission missing %q:\n%s", expected, rendered)
 		}
 	}
 }
 
 func TestAlpha32BootIsCenteredAndReportsRealProgress(t *testing.T) {
 	model := alpha6BootModel()
-	model.Version = "0.5.0-alpha.32"
+	model.Version = "0.5.0-alpha.33"
 	rendered := stripANSI(Render(model, 88, 30, 3))
-	for _, expected := range []string{"NEXUS FORGE α.32", "F  O  R  G  E", "100%", "NEXUS ONLINE"} {
+	for _, expected := range []string{"NEXUS FORGE α.33", "F  O  R  G  E", "100%", "NEXUS ONLINE"} {
 		if !strings.Contains(rendered, expected) {
-			t.Fatalf("alpha.32 boot missing %q:\n%s", expected, rendered)
+			t.Fatalf("alpha.33 boot missing %q:\n%s", expected, rendered)
 		}
 	}
 	for _, line := range strings.Split(rendered, "\n") {

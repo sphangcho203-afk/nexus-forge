@@ -10,10 +10,11 @@ import (
 )
 
 var (
-	clockNow  = time.Now
-	clockOnce sync.Once
-	clockLoc  *time.Location
-	clockName string
+	clockNow    = time.Now
+	clockOnce   sync.Once
+	clockLoc    *time.Location
+	clockName   string
+	forcedClock *time.Time
 )
 
 func detectClock() {
@@ -44,8 +45,18 @@ func detectClock() {
 	clockName = "UTC"
 }
 
+// SetRenderClock fixes the presentation clock for deterministic renderer media.
+// The interactive application never calls this; its clock remains live.
+func SetRenderClock(value time.Time) {
+	copy := value
+	forcedClock = &copy
+}
+
 func localNow() time.Time {
 	clockOnce.Do(detectClock)
+	if forcedClock != nil {
+		return forcedClock.In(clockLoc)
+	}
 	return clockNow().In(clockLoc)
 }
 

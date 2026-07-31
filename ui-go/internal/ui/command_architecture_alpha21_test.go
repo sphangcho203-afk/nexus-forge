@@ -10,7 +10,7 @@ import (
 
 func TestMobileWorkspaceKeepsTheBrandedArchitectureVisible(t *testing.T) {
 	model := NewModel("/tmp/nexus-agent", "mock", "nexus-mock", nil)
-	model.Version = "0.5.0-alpha.32"
+	model.Version = "0.5.0-alpha.33"
 	model.GitBranch = "main"
 	model.FileCount = 217
 	model.SkipBoot()

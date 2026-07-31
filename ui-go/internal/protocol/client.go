@@ -18,9 +18,9 @@ import (
 
 const (
 	ProtocolVersion   = "1.1"
-	ReleaseVersion    = "0.5.0-alpha.32"
+	ReleaseVersion    = "0.5.0-alpha.33"
 	CommandSchema     = "a9e1b918b16e3201b48483b4d2b8c7b39a087c66c7d94a4e3f7e3e7a729516b6"
-	ComponentContract = "nexus-component-contract-v9"
+	ComponentContract = "nexus-component-contract-v10"
 )
 
 type Event struct {

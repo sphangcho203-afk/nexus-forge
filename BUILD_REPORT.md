@@ -1,13 +1,13 @@
-# NEXUS FORGE 0.5.0-alpha.32 Build Report
+# NEXUS FORGE 0.5.0-alpha.33 Build Report
 
 ## Release identity
 
-- Display release: `0.5.0-alpha.32`
-- Python package: `0.5.0a32`
+- Display release: `0.5.0-alpha.33`
+- Python package: `0.5.0a33`
 - RPC protocol: `1.1`
-- Component contract: `nexus-component-contract-v9`
+- Component contract: `nexus-component-contract-v10`
 - Cognitive protocol: `NEXUS_COGNITIVE_KERNEL_V4`
-- Wheel: `nexus_termux_agent-0.5.0a32-py3-none-any.whl`
+- Wheel: `nexus_termux_agent-0.5.0a33-py3-none-any.whl`
 
 ## Product-surface changes
 
@@ -20,8 +20,8 @@
 
 ## Automated verification
 
-- Python: **166 tests passed** across the complete test suite.
-- Go: **78 tests passed**.
+- Python: **171 tests passed** across the complete test suite.
+- Go: **83 tests passed**.
 - Go race detector: **passed**.
 - Go vet: **passed**.
 - Python bytecode compilation: **passed**.
@@ -30,6 +30,7 @@
 - Core/native component integrity: **verified**.
 - Protocol smoke test: **passed**.
 - Offline mock engineering mission: **completed**.
+- Independent release-integrity verifier: **passed**.
 
 ## Native artifacts
 
@@ -47,7 +48,7 @@ It also contains the Linux AMD64 deterministic renderer used for the repository'
 
 ## Screenshot integrity
 
-The authoritative screenshots under `docs/assets/actual/` are generated from `ui-go/internal/ui` using the bundled `nexus-render-linux-amd64`. Brand artwork and literal renderer captures are labelled separately in the README and experience specification.
+The authoritative screenshots under `docs/assets/actual/alpha33/` are generated from `ui-go/internal/ui` using the bundled `nexus-render-linux-amd64`. Brand artwork and literal renderer captures are labelled separately in the README and experience specification.
 
 ## Remaining certification boundary
 

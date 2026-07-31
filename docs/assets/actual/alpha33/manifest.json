@@ -1,0 +1,121 @@
+{
+  "schema": "nexus-release-media-v1",
+  "version": "0.5.0-alpha.33",
+  "git_commit": "archive-source",
+  "renderer_sha256": "97c2472a5e972217528b56dd46e2425f9b5d7f71d2de7da2eeeee70594162c08",
+  "renderer": "ui-go/cmd/nexus-render",
+  "generated_at": "2026-07-31T21:31:38.553523+00:00",
+  "fixed_clock": "2026-08-01T02:33:00+05:30",
+  "captures": [
+    {
+      "name": "terminal-boot",
+      "state": "boot",
+      "actual": true,
+      "version": "0.5.0-alpha.33",
+      "columns": 72,
+      "rows": 42,
+      "color_mode": "xterm-256",
+      "motion": "off",
+      "ansi_sha256": "a90c921111896ff6535f8c6650603b4c8a436bba3959713ec4dcc98d99c425f6",
+      "png_sha256": "09928670a0c4c1bd55ad2039fc155361dd103562b54df5fc92dc0d84b7650667"
+    },
+    {
+      "name": "terminal-idle-micro",
+      "state": "idle",
+      "actual": true,
+      "version": "0.5.0-alpha.33",
+      "columns": 48,
+      "rows": 24,
+      "color_mode": "xterm-256",
+      "motion": "off",
+      "ansi_sha256": "609ced72dcb2a721c61950c9ba03f8ad4ba3e0668d3fbb4945984a01c1ff6657",
+      "png_sha256": "7ed9f5a257554f8380f513fec743ff1bad44bf73a5593e70455a326fa2316d85"
+    },
+    {
+      "name": "terminal-idle-keyboard",
+      "state": "idle",
+      "actual": true,
+      "version": "0.5.0-alpha.33",
+      "columns": 72,
+      "rows": 36,
+      "color_mode": "xterm-256",
+      "motion": "off",
+      "ansi_sha256": "081efd14a4a9bea508ac27d7d9d9e559d59ace5aa2009d3494d527031441f0b0",
+      "png_sha256": "91efac405c528a4a538534ebd4c64ec8cb98cacbf02d2a34cb245eae996a18ea"
+    },
+    {
+      "name": "terminal-idle-portrait",
+      "state": "idle",
+      "actual": true,
+      "version": "0.5.0-alpha.33",
+      "columns": 72,
+      "rows": 78,
+      "color_mode": "xterm-256",
+      "motion": "off",
+      "ansi_sha256": "3d28bf015afbba19c4b90874de3cf208719943f7df9e0b2ef24b82cde5207b42",
+      "png_sha256": "4a19f03369ae7226e44111fe90612eb13afe2f523fcd22c8ee0b0eb8daf62466"
+    },
+    {
+      "name": "terminal-working",
+      "state": "working",
+      "actual": true,
+      "version": "0.5.0-alpha.33",
+      "columns": 72,
+      "rows": 78,
+      "color_mode": "xterm-256",
+      "motion": "off",
+      "ansi_sha256": "74f5285d98e9d2d90e47c56ebc89f99933951f14ee37408df51b6d7d7a2148b0",
+      "png_sha256": "801b5cb7e41ee18237b02a84ba5306f96804256ad0f55f0de9f75a81971ade3b"
+    },
+    {
+      "name": "terminal-approval",
+      "state": "approval",
+      "actual": true,
+      "version": "0.5.0-alpha.33",
+      "columns": 72,
+      "rows": 78,
+      "color_mode": "xterm-256",
+      "motion": "off",
+      "ansi_sha256": "8efbaf94056e09bc023a183e1fdb4b8965477bce78327707a947ca5374194887",
+      "png_sha256": "b11592d5767fd588e8506885c2e3e1f6be1b7bbc8217c13d7bc33b8e4b733623"
+    },
+    {
+      "name": "terminal-recovery",
+      "state": "recovery",
+      "actual": true,
+      "version": "0.5.0-alpha.33",
+      "columns": 72,
+      "rows": 78,
+      "color_mode": "xterm-256",
+      "motion": "off",
+      "ansi_sha256": "be9a4ee525077e911e4ad0b3148209405a69cfc04b62876bc70678ef8a180c88",
+      "png_sha256": "f92d598a9284ae7e0b705e6ce6dfe80e3def342c41957881f6d84c2252a60def"
+    },
+    {
+      "name": "terminal-complete",
+      "state": "complete",
+      "actual": true,
+      "version": "0.5.0-alpha.33",
+      "columns": 72,
+      "rows": 78,
+      "color_mode": "xterm-256",
+      "motion": "off",
+      "ansi_sha256": "9291cd0667bd9d6b13b7467745fc4a36fb10c9d67e280c2da3ca01dca8dde155",
+      "png_sha256": "a8b00f75f3e35df6ff12a0f4994f3c79d345826ad696067525cb843010c813bb"
+    }
+  ],
+  "promotional_assets": [
+    {
+      "path": "docs/assets/brand/nexi-hero.png",
+      "actual": false,
+      "label": "brand artwork",
+      "sha256": "1311746d4b0df6ad611591250b715e40f7e8cf1785616b9a45856314bed7c5c3"
+    },
+    {
+      "path": "docs/assets/hero-alpha33.png",
+      "actual": false,
+      "label": "composite hero containing a labelled actual capture",
+      "sha256": "d5dfe28e0c0b66d75029a042d5d3af871cbab4d85a6e46e5de7faf34d15ee51e"
+    }
+  ]
+}

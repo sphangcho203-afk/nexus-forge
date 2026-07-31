@@ -20,7 +20,7 @@ func TestForgeAlpha5KeepsRichSystemWithoutDecorativeLattice(t *testing.T) {
 		"WORKSPACE project",
 		"READY FOR INSTRUCTION",
 		"MISSION HOME",
-		"NEXI // OPERATOR CORE",
+		"NEXI // READY",
 		"COMMAND DECK",
 	}
 	for _, value := range required {
