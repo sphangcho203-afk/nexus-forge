@@ -1,0 +1,74 @@
+[H[2K[38;5;141m[1m◆ NEXUS FORGE // MISSION α.32[0m                      [38;5;214m[1m◆ EXECUTING CONTROLLED WORK[0m[38;5;245m  19:37:42[0m
+[2K[38;5;250mMISSION [0m[38;5;255mmission_alpha32[0m[38;5;245m  nexus-agent/main[0m                                [38;5;250mACCESS [0m[38;5;214mBALANCED[0m
+[2K[38;5;250mENGINE [0m[38;5;45mOpenAI Codex[0m                                                           [38;5;250mLINK [0m[38;5;84mREADY[0m
+[2K[38;5;250mPROGRESS [0m[38;5;141m━━━━━━━━━━━━[0m[38;5;239m─────[0m[38;5;245m 72%[0m                                         [38;5;250mSTRATEGY [0m[38;5;141mSTANDARD[0m
+[2K[38;5;250mWORK 0  ·  EVIDENCE 3  ·  BLOCKERS 0  ·  TEAM 0[0m
+[2K[38;5;84m✓ ORIENT[0m  [38;5;84m✓ PLAN[0m  [38;5;214m[1m◣ ACT[0m  [38;5;245m○ VERIFY[0m  [38;5;245m○ REFLECT[0m  [38;5;245m○ REPORT[0m
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K[38;5;141m[1mSEMANTIC TIMELINE // MISSION EVENTS[0m
+[2K
+[2K[38;5;214m[1m› REQUEST // SENT[0m                                                               [38;5;245m19:37:42[0m
+[2K[38;5;255m  Rebuild the mission interface, keep it honest, and verify the mobile flow.[0m
+[2K
+[2K[38;5;141m[1m◌ NEXUS // THINKING[0m                                                                 [38;5;245mLIVE[0m
+[2K[38;5;245m  │ [0m[38;5;255mRepository mapped. I’m rebuilding the mission surface, preserving scoped approvals,[0m
+[2K[38;5;245m  └ [0m[38;5;255mand collecting fresh evidence as each slice completes.[0m
+[2K
+[2K
+[2K[38;5;141m[1mEXECUTION // ACTIVE[0m                                          [38;5;214m◣ EXECUTING CONTROLLED WORK[0m
+[2K[38;5;84m01 ORIENT ✓[0m  [38;5;84m02 PLAN ✓[0m  [38;5;214m[1m03 ACT ◣[0m  [38;5;245m04 VERIFY ○[0m  [38;5;245m05 REFLECT ○[0m  [38;5;245m06 REPORT ○[0m
+[2K
+[2K[38;5;84m● [0m[38;5;255m[1mUPDATE TODOS[0m
+[2K[38;5;84m  ├ ✓[0m[38;5;250m Contract the requested outcome[0m
+[2K[38;5;214m  ├ ◣[0m[38;5;255m Execute the active focus safely[0m
+[2K[38;5;84m  └ ✓[0m[38;5;250m Satisfy fresh verification evidence[0m
+[2K
+[2K[38;5;141m● [0m[38;5;255m[1matomic_edit — Updating browser authorization broker[0m
+[2K[38;5;45m[1mPROOF & CONTROL // CURRENT GATE[0m
+[2K[38;5;245m  ├ [0m[38;5;45mFOCUS[0m[38;5;255m  Apply the scoped workspace edit[0m
+[2K[38;5;245m  ├ [0m[38;5;84mPROOF[0m[38;5;250m  3 evidence record(s) · 0 blocker(s)[0m
+[2K[38;5;245m  └ [0m[38;5;214mCONTROL[0m[38;5;250m  BALANCED[0m
+[2K
+[2K[38;5;250m[1mRECENT SIGNALS // LIVE WORK LOG[0m
+[2K[38;5;214m◣[0m [38;5;255m[1mEDIT[0m  [38;5;255matomic_edit[0m
+[2K[38;5;245m  └ [0m[38;5;250mUpdating browser authorization broker[0m
+[2K[38;5;84m✓[0m [38;5;255m[1mPLAN[0m  [38;5;255mExecution contract[0m
+[2K[38;5;245m  └ [0m[38;5;250m4 implementation slices · 6 checks[0m
+[2K[38;5;84m✓[0m [38;5;255m[1mREAD[0m  [38;5;255mRepository map[0m
+[2K[38;5;245m  └ [0m[38;5;250m217 files indexed · branch main[0m
+[2K
+[2K[38;5;250m[1mMISSION CONTEXT // LIVE[0m
+[2K[38;5;45mFILES [0m[38;5;255m217[0m                                                                       [38;5;45mTOOLS [0m[38;5;255m14[0m
+[2K[38;5;45mTEAM [0m[38;5;255m5[0m                                                                      [38;5;45mLEDGER [0m[38;5;255mREV 0[0m
+[2K[38;5;45mROUTE [0m[38;5;255mOpenAI Codex[0m                                                          [38;5;45mHEALTH [0m[38;5;84mREADY[0m
+[2K
+[2K[38;5;250m[1mNEXT CHECKPOINT // PROOF BEFORE COMPLETION[0m
+[2K[38;5;141m› [0m[38;5;255mVerify the active change against the mission contract[0m
+[2K[38;5;245m  Approval remains scoped · evidence is retained · Ctrl+C stops safely[0m
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K[38;5;141m[1mCOMMAND DECK // STEER[0m                                          [38;5;245mEXECUTING CONTROLLED WORK[0m
+[2K[38;5;141m[1m▸ [0m[38;5;255m[38;5;141m▏[0m[0m
+[2K[38;5;255mEnter steer[0m[38;5;245m  ·  Tab queue  ·  /btw aside  ·  Ctrl+C stop[0m
+[2K[38;5;245mNEXUS may be wrong · review important changes · uncertainty is reported[0m

@@ -23,9 +23,9 @@ func TestAlpha7UsesSingleAccentForOrdinaryInterfaceLabels(t *testing.T) {
 	output := stripANSI(Render(model, 88, 34, 0))
 	for _, expected := range []string{
 		"NEXUS FORGE",
-		"CONVERSATION",
-		"COMPOSE",
-		"ROUTE mock/nexus-mock",
+		"MISSION HOME",
+		"COMMAND DECK",
+		"ENGINE mock/nexus-mock",
 		"READY FOR INSTRUCTION",
 	} {
 		if !strings.Contains(output, expected) {

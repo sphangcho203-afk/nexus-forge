@@ -41,7 +41,7 @@ func TestCanonicalMissionStateDrivesNativeSurface(t *testing.T) {
 
 	rendered := stripANSI(Render(model, 72, 38, 0))
 	for _, expected := range []string{
-		"NEXUS // MISSION",
+		"NEXUS FORGE // MISSION",
 		"turn_alpha26",
 		"42%",
 		"MISSION FIELD // CANONICAL",

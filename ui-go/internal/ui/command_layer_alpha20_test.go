@@ -9,7 +9,7 @@ import (
 
 func TestCommandLayerMobileEngineMatchesLockedDirection(t *testing.T) {
 	model := NewModel("/tmp/nexus-agent", "mock", "nexus-mock", nil)
-	model.Version = "0.5.0-alpha.31"
+	model.Version = "0.5.0-alpha.32"
 	model.GitBranch = "main"
 	model.SkipBoot()
 	model.OpenDeck("ENGINE  choose how NEXUS thinks", "Enter use/sign in · t test · e details · Esc close", "select_engine", []OverlayItem{
@@ -20,7 +20,7 @@ func TestCommandLayerMobileEngineMatchesLockedDirection(t *testing.T) {
 
 	rendered := Render(model, 72, 40, 0)
 	for _, expected := range []string{
-		"NEXUS // MISSION α.31", "nexus-agent/main", "ACCESS", "BALANCED",
+		"NEXUS FORGE // MISSION α.32", "nexus-agent/main", "ACCESS", "BALANCED",
 		"ENGINE  choose how NEXUS thinks", "ChatGPT account", "Enter use/sign in",
 		"NEXUS may be wrong", "\x1b[1;97;48;5;24m",
 	} {
@@ -28,8 +28,8 @@ func TestCommandLayerMobileEngineMatchesLockedDirection(t *testing.T) {
 			t.Fatalf("render missing %q", expected)
 		}
 	}
-	if strings.Contains(rendered, "NEXUS FORGE") {
-		t.Fatal("mobile Command Layer should not use the old FORGE masthead")
+	if !strings.Contains(rendered, "NEXUS FORGE") {
+		t.Fatal("mobile Command Layer must retain the NEXUS FORGE identity")
 	}
 }
 

@@ -1,9 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="NEXUS FORGE monochrome core sigil">
-  <rect width="512" height="512" fill="#05060A"/>
-  <path d="M126 42H386L470 126V210H438V139L373 74H139L74 139V210H42V126ZM42 302H74V373L139 438H373L438 373V302H470V386L386 470H126L42 386Z" fill="#F8F7FF"/>
-  <path d="M96 151L151 96H361L416 151V361L361 416H151L96 361Z" fill="#05060A" stroke="#F8F7FF" stroke-opacity=".28" stroke-width="4"/>
-  <path d="M180 164V321L322 164V350" fill="none" stroke="#F8F7FF" stroke-width="20" stroke-linecap="square" stroke-linejoin="miter"/>
-  <path d="M256 219L293 256L256 293L219 256Z" fill="#05060A" stroke="#F8F7FF" stroke-width="7"/>
-  <path d="M256 239L273 256L256 273L239 256Z" fill="#F8F7FF"/>
-  <path d="M28 256H92M420 256H484M256 28V92M256 420V484" stroke="#F8F7FF" stroke-opacity=".56" stroke-width="8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">NEXUS FORGE monochrome mark</title>
+  <rect x="28" y="28" width="456" height="456" rx="84" fill="#07080D" stroke="#D9D6E5" stroke-width="8"/>
+  <path d="M112 190V128h52l38-42 38 42h32l38-42 38 42h52v62M112 190v196h288V190" fill="none" stroke="#D9D6E5" stroke-width="26"/>
+  <path d="M170 346V178l172 168V178" fill="none" stroke="#FFFFFF" stroke-width="28"/>
+  <rect x="232" y="232" width="48" height="48" transform="rotate(45 256 256)" fill="#07080D" stroke="#FFFFFF" stroke-width="10"/>
 </svg>

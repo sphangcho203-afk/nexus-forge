@@ -44,19 +44,19 @@ def test_mobile_tui_disables_mouse_reporting_and_keeps_composer_focus(tmp_path: 
         assert ui.slash_menu.current.name == "/about"
 
 
-def test_alpha31_home_has_operator_core_and_live_clock(tmp_path: Path, monkeypatch):
+def test_alpha32_home_has_operator_core_and_live_clock(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
     with create_pipe_input() as pipe:
         ui = NexusTUIApplication(tmp_path, input=pipe, output=DummyOutput())
-        assert "NEXUS IS READY" in ui.conversation.text
+        assert "NEXUS FORGE // MISSION HOME" in ui.conversation.text
         assert "START A MISSION" in ui.conversation.text
-        assert "◈" in ui.conversation.text
+        assert "NEXI // OPERATOR CORE" in ui.conversation.text
         clock = ui._clock_text()
         assert len(clock) == 8 and clock.count(":") == 2
 
 
-def test_alpha31_recovery_surface_is_explicit(tmp_path: Path, monkeypatch):
+def test_alpha32_recovery_surface_is_explicit(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
     with create_pipe_input() as pipe:

@@ -60,7 +60,7 @@ func Render(m *Model, width, height int, frame int) string {
 	if height < 16 || width < 34 {
 		return renderTiny(m, width, height, frame, p)
 	}
-	if width <= 80 && !m.Details {
+	if shouldUseMissionSurface(width, height, m) {
 		return renderMobile(m, width, height, frame, p)
 	}
 
@@ -146,6 +146,16 @@ func Render(m *Model, width, height int, frame int) string {
 	return out.String()
 }
 
+func shouldUseMissionSurface(width, height int, m *Model) bool {
+	if m.Details {
+		return false
+	}
+	// Phone terminals often report 82–100 columns despite being physically narrow.
+	// Use the mission surface whenever the viewport is portrait-shaped or compact,
+	// so Termux never falls back to the sparse desktop transcript by accident.
+	return width <= 104 || height >= width-8
+}
+
 func renderTiny(m *Model, width, height, frame int, p palette) string {
 	state := "READY"
 	stateStyle := p.success
@@ -211,7 +221,7 @@ func renderMobile(m *Model, width, height, frame int, p palette) string {
 	progress := progressMeter(m.MissionProgress, clamp(width/5, 10, 18), p)
 	header := []string{
 		joinSides(
-			p.brand+bold+"◆ NEXUS // MISSION "+compactRelease(m.Version)+reset,
+			p.brand+bold+"◆ NEXUS FORGE // MISSION "+compactRelease(m.Version)+reset,
 			stateStyle+bold+glyph+" "+state+reset+p.ghost+"  "+localNow().Format("15:04:05")+reset,
 			width,
 			p,
@@ -276,6 +286,7 @@ func renderMobile(m *Model, width, height, frame int, p palette) string {
 		body = append(body, p.ghost+"CONTROL SURFACE // READY · "+project+reset, "")
 		body = append(body, trimMobilePanel(panel, max(1, available-len(body)))...)
 	case len(conversation) > 0:
+		body = append(body, p.brand+bold+"SEMANTIC TIMELINE // MISSION EVENTS"+reset, "")
 		body = append(body, conversation...)
 		if m.Busy {
 			execution := mobileExecutionLines(m, width, frame, p)
@@ -302,9 +313,11 @@ func renderMobile(m *Model, width, height, frame int, p palette) string {
 	}
 	if len(body) < available {
 		gap := available - len(body)
-		topPad := gap / 3
+		topPad := gap / 4
 		if !m.Busy && m.Overlay == nil {
-			topPad = gap / 2
+			// Mission Home should feel inhabited, not float at the bottom of an
+			// empty screen. Keep a small breathing margin below the masthead.
+			topPad = min(2, gap)
 		}
 		centered := make([]string, 0, available)
 		centered = append(centered, make([]string, topPad)...)
@@ -490,35 +503,80 @@ func compactRelease(version string) string {
 	return version
 }
 
-func agentStickerLines(width int, frame int, p palette) []string {
-	pulse := "◆"
-	if frame%4 == 1 {
-		pulse = "◇"
+func operatorMood(m *Model) string {
+	status := strings.ToUpper(defaultText(m.MissionStatus, "ready"))
+	switch {
+	case m.LastFailure != nil || strings.Contains(status, "FAILED"):
+		return "concerned"
+	case m.Busy:
+		return "focused"
+	case status == "COMPLETED" || strings.EqualFold(m.Phase, "DONE"):
+		return "proud"
+	case status == "WAITING" || status == "PAUSED":
+		return "curious"
+	default:
+		return "ready"
+	}
+}
+
+func operatorMascotLines(m *Model, width int, frame int, p palette) []string {
+	leftEye, rightEye, mouth := "●", "●", "⌄"
+	switch operatorMood(m) {
+	case "focused":
+		leftEye, rightEye, mouth = "◆", "◆", "─"
+	case "concerned":
+		leftEye, rightEye, mouth = "×", "×", "﹏"
+	case "proud":
+		leftEye, rightEye, mouth = "⌃", "⌃", "ᴗ"
+	case "curious":
+		leftEye, rightEye, mouth = "●", "?", "·"
+	}
+	antenna := "◆"
+	if m.Motion == "full" && frame%4 == 1 {
+		antenna = "◇"
 	}
 	rows := []string{
-		"          ◢╲",
-		"     ◢━━━╱  ╲━━━◣",
-		"     ┃   ◈  ◈   ┃",
-		"     ┃     " + pulse + "     ┃",
-		"     ◥━━╲____╱━━◤",
-		"          ╲╱",
+		"              " + antenna,
+		"         ╭╲  ╭─────╮  ╱╮",
+		"        ╱██╲ │     │ ╱██╲",
+		"       ▐███▌ │ " + leftEye + " " + rightEye + " │ ▐███▌",
+		"       ▐███▌ ╰─ " + mouth + " ─╯ ▐███▌",
+		"        ╲██╱ ╭─◈─╮ ╲██╱",
+		"         ╰───┤ N ├───╯",
+		"             ╰───╯",
+		"        NEXI // OPERATOR CORE",
 	}
-	if width < 60 {
+	if width < 58 {
 		rows = []string{
-			"       ◢╲",
-			"   ◢━━╱  ╲━━◣",
-			"   ┃  ◈  " + pulse + "  ┃",
-			"   ◥━━╲__╱━━◤",
+			"          " + antenna,
+			"     ╭╲╭───╮╱╮",
+			"   ╭─┤│" + leftEye + " " + rightEye + "│├─╮",
+			"   │ ╰─" + mouth + "─╯ │",
+			"   ╰─╮ ◈ ╭─╯",
+			"     ╰─N─╯",
+			"   NEXI // CORE",
 		}
 	}
 	for index, row := range rows {
 		style := p.brand + bold
-		if index == len(rows)-2 {
+		if index == len(rows)-1 {
 			style = p.info + bold
+		} else if index == 2 {
+			style = p.primary + bold
 		}
 		rows[index] = centerANSI(style+row+reset, width)
 	}
 	return rows
+}
+
+func pixelForgeWordmark(width int, p palette) []string {
+	rows := rawPixelWordmark()
+	result := make([]string, 0, len(rows)+2)
+	for _, row := range rows {
+		result = append(result, centerANSI(p.brand+bold+row+reset, width))
+	}
+	result = append(result, centerANSI(p.info+bold+"F  O  R  G  E"+reset, width))
+	return result
 }
 
 func mobileIdleLines(m *Model, width, height int, p palette) []string {
@@ -526,32 +584,78 @@ func mobileIdleLines(m *Model, width, height int, p palette) []string {
 	if m.GitBranch != "" {
 		project += "/" + m.GitBranch
 	}
-	lines := []string{""}
-	lines = append(lines, agentStickerLines(width, int(localNow().UnixNano()/int64(350*time.Millisecond)), p)...)
+	frame := int(localNow().UnixNano() / int64(350*time.Millisecond))
+	lines := []string{
+		p.brand + bold + "MISSION HOME" + reset + p.ghost + "  ·  operator ready" + reset,
+		centerANSI(p.primary+bold+"WELCOME BACK, OPERATOR"+reset, width),
+		centerANSI(p.success+"READY FOR INSTRUCTION"+reset, width),
+		p.primary + bold + "Terminal intelligence that gets things done." + reset,
+		p.secondary + "Describe the outcome. NEXUS will contract, plan, act, verify, and report." + reset,
+		"",
+	}
+	lines = append(lines, operatorMascotLines(m, width, frame, p)...)
 	lines = append(lines,
 		"",
-		centerANSI(p.primary+bold+"WELCOME BACK, OPERATOR"+reset, width),
-		centerANSI(p.secondary+"NEXUS is awake. Describe the outcome; the system will build the path."+reset, width),
+		p.info+bold+"START A MISSION"+reset,
+		p.brand+"01 "+reset+p.primary+"BUILD"+reset+p.ghost+"    implement or refactor with proof"+reset,
+		p.brand+"02 "+reset+p.primary+"INSPECT"+reset+p.ghost+"  map architecture, risks, and gaps"+reset,
+		p.brand+"03 "+reset+p.primary+"DEBUG"+reset+p.ghost+"    diagnose a failure and verify the repair"+reset,
 		"",
-		p.brand+bold+"MISSION HOME"+reset+p.ghost+"  ·  no active task"+reset,
-		p.info+"ROUTE"+reset+"       "+p.primary+truncate(m.ActiveRoute(), max(8, width-14))+reset,
-		p.info+"WORKSPACE"+reset+"   "+p.primary+truncate(project, max(8, width-14))+reset,
-		p.info+"CONTROL"+reset+"     "+p.warning+strings.ToUpper(m.Permission)+reset+p.ghost+" · risky actions ask first"+reset,
-		p.info+"MEMORY"+reset+"      "+p.success+"sessions · checkpoints · recovery ready"+reset,
+		joinSides(p.info+"WORKSPACE "+reset+p.primary+truncate(project, max(10, width/2))+reset, p.info+"ENGINE "+reset+p.primary+truncate(m.ActiveRoute(), max(10, width/2))+reset, width, p),
+		joinSides(p.info+"CONTROL "+reset+p.warning+strings.ToUpper(m.Permission)+reset, p.info+"MEMORY "+reset+p.success+"READY"+reset, width, p),
 		"",
-		p.primary+bold+"START A MISSION"+reset,
-		p.brand+"› "+reset+p.primary+"Build or refactor a feature"+reset+p.ghost+"  — files, tests, evidence"+reset,
-		p.brand+"› "+reset+p.primary+"Inspect architecture and risks"+reset+p.ghost+"  — read-only by default"+reset,
-		p.brand+"› "+reset+p.primary+"Debug a failure and prove the fix"+reset+p.ghost+"  — recovery-aware"+reset,
+		p.secondary+bold+"SYSTEM TRUST // READY STATE"+reset,
+		joinSides(p.success+"✓ ROUTE "+reset+p.secondary+strings.ToUpper(defaultText(m.ProviderHealth, "ready"))+reset, p.success+"✓ RECOVERY "+reset+p.secondary+"SUPERVISED"+reset, width, p),
+		joinSides(p.success+"✓ CONTROL "+reset+p.secondary+"SCOPED"+reset, p.success+"✓ LEDGER "+reset+p.secondary+fmt.Sprintf("REV %d", m.MissionRevision)+reset, width, p),
 		"",
-		p.info+"/run TASK"+reset+p.secondary+" governed engineering loop   "+p.info+"/provider"+reset+p.secondary+" engines"+reset,
-		p.info+"/mission"+reset+p.secondary+" state and proof             "+p.info+"/help"+reset+p.secondary+" every command"+reset,
+		p.secondary+bold+"CONTEXT // LOADED"+reset,
+		joinSides(p.info+"FILES "+reset+p.primary+fmt.Sprintf("%d", m.FileCount)+reset, p.info+"TOOLS "+reset+p.primary+fmt.Sprintf("%d", m.ToolCount)+reset, width, p),
+		joinSides(p.info+"AGENTS "+reset+p.primary+fmt.Sprintf("%d", m.AgentCount)+reset, p.info+"COMMANDS "+reset+p.primary+fmt.Sprintf("%d", len(m.Commands))+reset, width, p),
+		"",
+		p.secondary+bold+"RECENT ACTIVITY // STARTUP"+reset,
+	)
+	activityShown := 0
+	for index := len(m.Activities) - 1; index >= 0 && activityShown < 3; index-- {
+		activity := m.Activities[index]
+		lines = append(lines, truncateANSI(p.success+"✓ "+reset+p.primary+bold+strings.ToUpper(activity.Kind)+reset+p.secondary+"  "+activity.Label+" · "+activity.Detail+reset, width, p))
+		activityShown++
+	}
+	if activityShown == 0 {
+		lines = append(lines, p.success+"✓ "+reset+p.secondary+"Core, route, and session are ready"+reset)
+	}
+	lines = append(lines,
+		"",
+		p.ghost+"/run TASK · /providers · /mission · /help commands · @file context · !shell approved"+reset,
 	)
 	if len(lines) > height {
-		return lines[:height]
-	}
-	for len(lines) < height {
-		lines = append(lines, "")
+		// Compact terminals keep identity and action first. Telemetry is useful,
+		// but never at the cost of hiding the operator or the first command.
+		compact := []string{
+			p.brand + bold + "MISSION HOME" + reset + p.ghost + "  ·  operator ready" + reset,
+			centerANSI(p.success+"READY FOR INSTRUCTION"+reset, width),
+			p.primary + bold + "Terminal intelligence that gets things done." + reset,
+			"",
+		}
+		compactMascot := []string{
+			centerANSI(p.brand+bold+"      ◇"+reset, width),
+			centerANSI(p.brand+bold+"  ╭╲╭─────╮╱╮"+reset, width),
+			centerANSI(p.primary+bold+"  │  ◕   ◕  │"+reset, width),
+			centerANSI(p.brand+bold+"  ╰─── ᴗ ───╯"+reset, width),
+			centerANSI(p.info+bold+"NEXI // OPERATOR CORE"+reset, width),
+		}
+		compact = append(compact, compactMascot...)
+		compact = append(compact,
+			p.info+bold+"START A MISSION"+reset,
+			p.brand+"01 "+reset+p.primary+"BUILD"+reset+p.ghost+"    implement or refactor with proof"+reset,
+			p.brand+"02 "+reset+p.primary+"INSPECT"+reset+p.ghost+"  map architecture, risks, and gaps"+reset,
+			p.brand+"03 "+reset+p.primary+"DEBUG"+reset+p.ghost+"    diagnose a failure and verify the repair"+reset,
+			joinSides(p.info+"WORKSPACE "+reset+p.primary+truncate(project, max(10, width/2))+reset, p.info+"ENGINE "+reset+p.primary+truncate(m.ActiveRoute(), max(10, width/2))+reset, width, p),
+			p.ghost+"/help commands · @file context · !shell approved"+reset,
+		)
+		if len(compact) > height {
+			compact = compact[:height]
+		}
+		return compact
 	}
 	return lines
 }
@@ -744,6 +848,7 @@ func mobileExecutionLines(m *Model, width, frame int, p palette) []string {
 		proofStyle + "  └ " + proofGlyph + reset + p.secondary + " Satisfy fresh verification evidence" + reset,
 		"",
 		p.brand + "● " + reset + p.primary + bold + liveNarrative(m) + reset,
+		p.info + bold + "PROOF & CONTROL // CURRENT GATE" + reset,
 		p.ghost + "  ├ " + reset + p.info + "FOCUS" + reset + p.primary + "  " + truncate(focus, max(8, width-14)) + reset,
 		p.ghost + "  ├ " + reset + p.success + "PROOF" + reset + p.secondary + "  " + truncate(proof, max(8, width-14)) + reset,
 		p.ghost + "  └ " + reset + p.warning + "CONTROL" + reset + p.secondary + "  " + truncate(control, max(8, width-16)) + reset,
@@ -780,6 +885,17 @@ func mobileExecutionLines(m *Model, width, frame int, p palette) []string {
 	if shown == 0 {
 		lines = append(lines, p.ghost+"◇ Waiting for the first observable core event"+reset)
 	}
+	lines = append(lines,
+		"",
+		p.secondary+bold+"MISSION CONTEXT // LIVE"+reset,
+		joinSides(p.info+"FILES "+reset+p.primary+fmt.Sprintf("%d", m.FileCount)+reset, p.info+"TOOLS "+reset+p.primary+fmt.Sprintf("%d", m.ToolCount)+reset, width, p),
+		joinSides(p.info+"TEAM "+reset+p.primary+fmt.Sprintf("%d", max(m.MissionTeamCount, m.AgentCount))+reset, p.info+"LEDGER "+reset+p.primary+fmt.Sprintf("REV %d", m.MissionRevision)+reset, width, p),
+		joinSides(p.info+"ROUTE "+reset+p.primary+truncate(m.ActiveRoute(), max(10, width/2))+reset, p.info+"HEALTH "+reset+p.success+strings.ToUpper(defaultText(m.ProviderHealth, "ready"))+reset, width, p),
+		"",
+		p.secondary+bold+"NEXT CHECKPOINT // PROOF BEFORE COMPLETION"+reset,
+		p.brand+"› "+reset+p.primary+truncate("Verify the active change against the mission contract", max(8, width-3))+reset,
+		p.ghost+"  Approval remains scoped · evidence is retained · Ctrl+C stops safely"+reset,
+	)
 	return lines
 }
 
@@ -1026,6 +1142,9 @@ func renderBoot(m *Model, width, height, frame int, p palette) string {
 	}
 
 	logo := pixelWordmark(logoReveal, scanColumn, p)
+	for index, row := range logo {
+		logo[index] = centerANSI(row, width)
+	}
 	traceRows := visibleSteps
 	if height < 23 {
 		traceRows = min(traceRows, 4)
@@ -1033,14 +1152,28 @@ func renderBoot(m *Model, width, height, frame int, p palette) string {
 	traceStart := max(0, visibleSteps-traceRows)
 
 	var content []string
+	content = append(content, joinSides(
+		p.brand+bold+"NEXUS FORGE "+compactRelease(m.Version)+reset,
+		p.ghost+localNow().Format("15:04:05")+reset,
+		width,
+		p,
+	))
+	content = append(content, "")
 	content = append(content, logo...)
 	content = append(content,
-		centerANSI(p.brand+bold+"NEXUS FORGE  ·  native agent runtime"+reset, width),
+		centerANSI(p.info+bold+"F  O  R  G  E"+reset, width),
+		centerANSI(p.secondary+"NEXUS FORGE  ·  native agent runtime"+reset, width),
+		centerANSI(p.ghost+"terminal intelligence · governed execution"+reset, width),
 		"",
 	)
 
 	traceTitle := fmt.Sprintf("%sBOOT SEQUENCE%s  %s%d/%d modules%s", p.secondary+bold, reset, p.primary, visibleSteps, len(m.BootSteps), reset)
 	content = append(content, centerANSI(traceTitle, width))
+	bootPercent := 0
+	if len(m.BootSteps) > 0 {
+		bootPercent = (visibleSteps * 100) / len(m.BootSteps)
+	}
+	content = append(content, centerANSI(progressMeter(bootPercent, clamp(width/2, 18, 38), p)+p.ghost+fmt.Sprintf(" %d%%", bootPercent)+reset, width))
 
 	if visibleSteps == 0 {
 		content = append(content, centerANSI(p.warning+spinnerGlyph(m, frame)+reset+p.secondary+"  assembling native interface"+reset, width))
@@ -1057,8 +1190,9 @@ func renderBoot(m *Model, width, height, frame int, p palette) string {
 		if m.Motion == "full" && frame%4 == 1 {
 			pulse = "◇"
 		}
-		ready := fmt.Sprintf("%s%s SYSTEM READY%s  %s%s/%s%s", p.success+bold, pulse, reset, p.secondary, m.Provider, truncate(m.ProviderModel, 28), reset)
+		ready := fmt.Sprintf("%s%s NEXUS ONLINE%s  %s%s/%s%s", p.success+bold, pulse, reset, p.secondary, m.Provider, truncate(m.ProviderModel, 28), reset)
 		content = append(content, centerANSI(ready, width))
+		content = append(content, centerANSI(p.ghost+"mission home ready · Enter to begin"+reset, width))
 	} else {
 		content = append(content, centerANSI(p.ghost+"Esc skip  ·  Ctrl+C exit"+reset, width))
 	}
@@ -1389,31 +1523,38 @@ func spinnerGlyph(m *Model, frame int) string {
 }
 
 func idleLaunchpad(m *Model, width, height int, p palette) []string {
-	// A compact, useful idle surface. It fills the thread without repeating raw
-	// telemetry or turning the terminal into a dashboard.
-	emblem := []string{
-		"  █▄  █  █▀▀  █  █  █  █  █▀▀ ",
-		"  █ ▀▄█  █▀▀   ▀▄▀   █  █  ▀▀█ ",
-		"  █   █  █▄▄    █    ▀▄▄▀  ▄▄█ ",
+	project := filepath.Base(m.Workspace)
+	if m.GitBranch != "" {
+		project += "/" + m.GitBranch
 	}
-	lines := []string{""}
-	for _, row := range emblem {
-		lines = append(lines, centerANSI(p.brand+bold+row+reset, width))
+	frame := int(localNow().UnixNano() / int64(350*time.Millisecond))
+	var lines []string
+	lines = append(lines, pixelForgeWordmark(width, p)...)
+	lines = append(lines,
+		"",
+		centerANSI(p.success+bold+"READY FOR INSTRUCTION"+reset, width),
+		centerANSI(p.primary+bold+"TERMINAL INTELLIGENCE THAT GETS THINGS DONE."+reset, width),
+		centerANSI(p.secondary+"Intelligence with a spine. Evidence governs action."+reset, width),
+		"",
+	)
+	if height >= 24 {
+		lines = append(lines, operatorMascotLines(m, width, frame, p)...)
+		lines = append(lines, "")
 	}
-	lines = append(lines, "", centerANSI(p.primary+bold+"READY FOR INSTRUCTION"+reset, width), "")
-	launcher := []string{
-		p.brand + "›" + reset + "  " + p.primary + "BUILD" + reset + p.ghost + "     describe what should change" + reset,
-		p.brand + "›" + reset + "  " + p.primary + "INSPECT" + reset + p.ghost + "   ask NEXUS to map or review this workspace" + reset,
-		p.brand + "›" + reset + "  " + p.primary + "DEBUG" + reset + p.ghost + "     paste an error or failing command" + reset,
-	}
-	for _, row := range launcher {
-		lines = append(lines, centerANSI(row, width))
-	}
-	lines = append(lines, "", centerANSI(p.secondary+"/help commands   @file context   !shell approved"+reset, width))
+	left := p.brand + "01 " + reset + p.primary + bold + "BUILD" + reset + p.ghost + "  implement with tests and evidence" + reset
+	middle := p.brand + "02 " + reset + p.primary + bold + "INSPECT" + reset + p.ghost + "  map architecture and risk" + reset
+	right := p.brand + "03 " + reset + p.primary + bold + "DEBUG" + reset + p.ghost + "  reproduce and prove the fix" + reset
+	lines = append(lines,
+		centerANSI(left, width),
+		centerANSI(middle, width),
+		centerANSI(right, width),
+		"",
+		centerANSI(p.info+"WORKSPACE "+reset+p.primary+truncate(project, 30)+reset+p.ghost+"  ·  "+reset+p.info+"ENGINE "+reset+p.primary+truncate(m.ActiveRoute(), 30)+reset, width),
+		centerANSI(p.ghost+"/run TASK   /providers   /mission   /help"+reset, width),
+	)
 	if len(lines) < height {
 		top := max(0, (height-len(lines))/3)
-		pad := make([]string, top)
-		lines = append(pad, lines...)
+		lines = append(make([]string, top), lines...)
 	}
 	return lines
 }

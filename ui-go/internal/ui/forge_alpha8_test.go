@@ -10,7 +10,7 @@ func TestAlpha8IdleSurfaceIsVisualAndNotTelemetryProse(t *testing.T) {
 	model := NewModel("/tmp/project", "mock", "nexus-mock", nil)
 	model.BootUntil = localNow().Add(-time.Second)
 	output := stripANSI(Render(model, 88, 34, 0))
-	for _, expected := range []string{"READY FOR INSTRUCTION", "BUILD", "INSPECT", "DEBUG", "█▄  █"} {
+	for _, expected := range []string{"READY FOR INSTRUCTION", "BUILD", "INSPECT", "DEBUG", "NEXI // OPERATOR CORE"} {
 		if !strings.Contains(output, expected) {
 			t.Fatalf("missing %q:\n%s", expected, output)
 		}

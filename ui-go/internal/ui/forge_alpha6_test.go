@@ -29,7 +29,7 @@ func TestAlpha6BootHasPixelWordmarkAndRealTrace(t *testing.T) {
 		"CORE",
 		"Core process",
 		"12ms",
-		"SYSTEM READY",
+		"NEXUS ONLINE",
 	} {
 		if !strings.Contains(output, expected) {
 			t.Fatalf("boot render missing %q:\n%s", expected, output)

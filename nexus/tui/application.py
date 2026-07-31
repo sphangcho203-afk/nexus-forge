@@ -179,22 +179,22 @@ class NexusTUIApplication:
         self.modal_dynamic = DynamicContainer(lambda: self._modal or Window(height=0))
 
         self._compact_body = HSplit([
-            Window(FormattedTextControl(lambda: [("class:section", " CHAT / OUTPUT ")]), height=1),
+            Window(FormattedTextControl(lambda: [("class:section", " MISSION TIMELINE ")]), height=1),
             self.conversation,
         ])
         self._wide_body = VSplit([
             HSplit([
-                Window(FormattedTextControl(lambda: [("class:section", " WORKSPACE ")]), height=1),
+                Window(FormattedTextControl(lambda: [("class:section", " CONTEXT ")]), height=1),
                 self.files,
             ], width=D(preferred=28, min=22, max=34)),
             Window(width=1, char="│", style="class:divider"),
             HSplit([
-                Window(FormattedTextControl(lambda: [("class:section", " CHAT / OUTPUT ")]), height=1),
+                Window(FormattedTextControl(lambda: [("class:section", " MISSION TIMELINE ")]), height=1),
                 self.conversation,
             ]),
             Window(width=1, char="│", style="class:divider"),
             HSplit([
-                Window(FormattedTextControl(lambda: [("class:section", " EXECUTION ")]), height=1),
+                Window(FormattedTextControl(lambda: [("class:section", " PROOF & CONTROL ")]), height=1),
                 self.tasks,
             ], width=D(preferred=28, min=22, max=34)),
         ])
@@ -473,7 +473,7 @@ class NexusTUIApplication:
         mode = "RECOVERY" if self.fallback_mode else "CONTROL"
         if width < 66:
             return FormattedText([
-                ("class:brand", " ◈ NEXUS "),
+                ("class:brand", " ◈ NEXUS FORGE "),
                 ("class:header", __version__),
                 ("class:muted", "  "),
                 ("class:provider", self.state.provider),
@@ -670,31 +670,46 @@ class NexusTUIApplication:
 
     def _home_lines(self, width: int) -> list[str]:
         compact = width < 64
-        sticker = [
-            "             ◢╲",
-            "        ◢━━━╱  ╲━━━◣",
-            "        ┃   ◈  ◈   ┃",
-            "        ┃     ◆     ┃",
-            "        ◥━━╲____╱━━◤",
-            "             ╲╱",
+        mascot = [
+            "             ◆",
+            "        ╭╲╭─────╮╱╮",
+            "      ╭─┤ │ ● ● │ ├─╮",
+            "      │ │ ╰─ ᴗ ─╯ │ │",
+            "      ╰─┤  ╭─◈─╮  ├─╯",
+            "        ╰──┤ N ├──╯",
+            "           ╰───╯",
+            "       NEXI // OPERATOR CORE",
         ]
         if compact:
-            sticker = ["       ◢╲", "   ◢━━╱  ╲━━◣", "   ┃  ◈  ◆  ┃", "   ◥━━╲__╱━━◤"]
-        lines = ["", *sticker, "", "  NEXUS IS READY", "  Mission control for engineering work.", ""]
-        lines.extend([
-            f"  ROUTE       {self.state.provider}/{self.state.model}",
+            mascot = [
+                "          ◆",
+                "     ╭╲╭───╮╱╮",
+                "   ╭─┤│● ●│├─╮",
+                "   │ ╰─ᴗ─╯ │",
+                "   ╰─╮ ◈ ╭─╯",
+                "     ╰─N─╯",
+                "   NEXI // CORE",
+            ]
+        lines = [
+            "",
+            "  NEXUS FORGE // MISSION HOME",
+            "  Terminal intelligence that gets things done.",
+            "  Intelligence with a spine. Evidence governs action.",
+            "",
+            *mascot,
+            "",
+            f"  ENGINE      {self.state.provider}/{self.state.model}",
             f"  WORKSPACE   {self.workspace}",
-            f"  CONTROL     {self.state.mode.upper()}",
+            f"  CONTROL     {self.state.mode.upper()} · risky actions ask first",
+            "  MEMORY      sessions · checkpoints · recovery ready",
             "",
             "  START A MISSION",
-            "  › Build or refactor a feature",
-            "  › Inspect architecture and risks",
-            "  › Debug a failure and prove the fix",
+            "  01 BUILD    implement or refactor with tests and evidence",
+            "  02 INSPECT  map architecture, risks, and gaps",
+            "  03 DEBUG    reproduce a failure and prove the repair",
             "",
-            "  /run TASK   governed engineering loop",
-            "  /provider   connect or switch engines",
-            "  /help       search every command",
-        ])
+            "  /run TASK · /providers · /mission · /help",
+        ]
         recent = self._recent_session_lines()
         if recent:
             lines.extend(["", "  RECENT MISSIONS", *recent])
@@ -702,7 +717,7 @@ class NexusTUIApplication:
             lines.extend([
                 "",
                 "  RECOVERY SURFACE ACTIVE",
-                "  Native state was preserved. You can continue here while the native surface is repaired.",
+                "  Native state was preserved. Continue here while the native surface recovers.",
             ])
         return [line[:width] for line in lines]
 

@@ -22,7 +22,7 @@ func TestAlpha29MobileSurfaceUsesSemanticHierarchyWithoutCheapBoxes(t *testing.T
 
 	rendered := stripANSI(Render(model, 72, 48, 1))
 	for _, expected := range []string{
-		"NEXUS // MISSION", "DESIGNING EXECUTION", "REQUEST // SENT",
+		"NEXUS FORGE // MISSION", "DESIGNING EXECUTION", "REQUEST // SENT",
 		"NEXUS // THINKING", "EXECUTION // ACTIVE", "FOCUS", "PROOF",
 		"Taking longer than usual", "COMMAND DECK // STEER",
 	} {

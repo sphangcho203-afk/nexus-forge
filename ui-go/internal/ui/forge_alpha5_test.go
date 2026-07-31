@@ -16,12 +16,12 @@ func TestForgeAlpha5KeepsRichSystemWithoutDecorativeLattice(t *testing.T) {
 
 	required := []string{
 		"NEXUS FORGE",
-		"ROUTE mock/nexus-mock",
-		"SPACE FOLDER",
+		"ENGINE mock/nexus-mock",
+		"WORKSPACE project",
 		"READY FOR INSTRUCTION",
-		"CONVERSATION",
-		"session ready",
-		"COMPOSE",
+		"MISSION HOME",
+		"NEXI // OPERATOR CORE",
+		"COMMAND DECK",
 	}
 	for _, value := range required {
 		if !strings.Contains(output, value) {

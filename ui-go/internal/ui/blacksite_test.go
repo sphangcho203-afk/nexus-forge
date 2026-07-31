@@ -46,8 +46,8 @@ func TestBlacksiteRenderHasTelemetryAndLabels(t *testing.T) {
 		"NEXUS FORGE",
 		"ORIENT",
 		"PLAN",
-		"CONVERSATION",
-		"COMPOSE",
+		"MISSION HOME",
+		"COMMAND DECK",
 		"READY FOR INSTRUCTION",
 	} {
 		if !strings.Contains(output, expected) {

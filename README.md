@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/assets/logo-mark.svg" width="96" alt="NEXUS FORGE logo">
-  <img src="docs/assets/agent-sticker.svg" width="148" alt="NEXUS Operator Core">
+  <img src="docs/assets/logo-mark.svg" width="92" alt="NEXUS FORGE pixel N mark">
+  <img src="docs/assets/nexi-operator-source.png" width="188" alt="NEXI, the NEXUS operator mascot">
 </p>
 
 <p align="center">
-  <img src="docs/assets/hero.svg" width="100%" alt="NEXUS FORGE — Engineering intelligence, governed by evidence">
+  <img src="docs/assets/hero-alpha32.png" width="100%" alt="NEXUS FORGE Alpha.32 brand and actual Termux mission surface">
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img alt="Release" src="https://img.shields.io/badge/release-0.5.0--alpha.31-A970FF?style=for-the-badge&labelColor=0B0A10">
+  <img alt="Release" src="https://img.shields.io/badge/release-0.5.0--alpha.32-A970FF?style=for-the-badge&labelColor=0B0A10">
   <img alt="Python core" src="https://img.shields.io/badge/core-Python-22D3EE?style=for-the-badge&labelColor=0B0A10">
   <img alt="Go interface" src="https://img.shields.io/badge/interface-Go-67E8F9?style=for-the-badge&labelColor=0B0A10">
   <img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-4ADE80?style=for-the-badge&labelColor=0B0A10">
@@ -50,17 +50,18 @@ Most agent systems hand a model a prompt and hope the next tool call is sensible
 | Provider setup scattered across files | Branded Provider Control with test-before-activate |
 | Interface features may drift from the core | Core/native command-contract verification at launch |
 
-### Alpha.31 — living control surface and supervised recovery
+### Alpha.32 — honest product surface
 
-Alpha.31 makes the interface feel alive without hiding the engineering truth:
+Alpha.32 closes the gap between the public repository and the program people actually run:
 
-- **Living mission timeline** — requests, reasoning, tool activity, todos, verification, and recovery appear as a semantic work log rather than raw cards.
-- **Distinct Mission Home** — the Operator Core, route, workspace, control mode, recent missions, and launch actions appear before the first command.
-- **Live time and state** — mobile, desktop, and the Python recovery surface refresh the clock and phase language continuously.
-- **Supervised native recovery** — unexpected native exits restore the terminal and open the recovery surface instead of abandoning the user at a stack dump.
-- **Operator Core identity** — a new terminal avatar and GitHub sticker give NEXUS a recognizable system presence without copying another agent.
+- **Termux-first Mission Home** — portrait terminals now open the designed mission surface rather than falling into the sparse desktop transcript.
+- **NEXI operator identity** — the pixel operator appears as a compact, stateful terminal presence and repository sticker, not as an unrelated reactor badge.
+- **Semantic live work** — active missions show the request, current focus, todos, evidence, control state, and recent signals in one readable flow.
+- **Distinct product states** — boot, idle, work, approval, recovery, and completion have separate layouts and language.
+- **Honest repository media** — the screenshots below are rendered by the same Go UI package shipped in the release. Concept art is labelled as brand art and never presented as a literal terminal capture.
+- **Live time and truthful telemetry** — timestamps redraw while idle; counts and state labels come from canonical mission state rather than decorative placeholders.
 
-Cognitive Kernel v4, durable workflows, provider health, skills, memory, and large-task authorization remain part of the foundation. See [`RELEASE_NOTES.md`](RELEASE_NOTES.md).
+Cognitive Kernel v4, durable workflows, provider health, skills, memory, scoped authorization, and supervised native recovery remain part of the foundation. See [`RELEASE_NOTES.md`](RELEASE_NOTES.md).
 
 ### The product promise
 
@@ -69,6 +70,25 @@ Cognitive Kernel v4, durable workflows, provider health, skills, memory, and lar
 - **Proof before confidence.** A persuasive answer is not completion. NEXUS requires observed evidence.
 - **Recovery as a system feature.** Failures are classified, recorded, and routed into targeted recovery instead of blind retry loops.
 - **Local-first control.** Credentials stay with their provider or official CLI; NEXUS stores only the configuration required to operate.
+
+---
+
+## The interface you actually receive
+
+These captures are produced from the **Alpha.32 Go renderer included in this repository**. They are not hand-drawn dashboard concepts.
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Boot sequence</strong><br><img src="docs/assets/actual/terminal-boot.png" alt="Actual NEXUS Alpha.32 boot sequence"></td>
+<td width="50%" valign="top"><strong>Mission Home</strong><br><img src="docs/assets/actual/terminal-idle.png" alt="Actual NEXUS Alpha.32 Mission Home"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><strong>Live mission</strong><br><img src="docs/assets/actual/terminal-working.png" alt="Actual NEXUS Alpha.32 live mission surface"></td>
+<td width="50%" valign="top"><strong>Scoped approval</strong><br><img src="docs/assets/actual/terminal-approval.png" alt="Actual NEXUS Alpha.32 approval checkpoint"></td>
+</tr>
+</table>
+
+The larger mascot artwork is the **brand identity**. The terminal uses a restrained text/pixel rendition so the product remains fast and legible on real phones. The same mission state drives both narrow Termux and wider desktop layouts.
 
 ---
 
@@ -96,7 +116,7 @@ Read the deeper design documents:
 - [`docs/permissions.md`](docs/permissions.md)
 - [`docs/tools.md`](docs/tools.md)
 - [`docs/LAUNCH_SURFACE_ALPHA29.md`](docs/LAUNCH_SURFACE_ALPHA29.md)
-- [`docs/EXPERIENCE_ALPHA31.md`](docs/EXPERIENCE_ALPHA31.md)
+- [`docs/EXPERIENCE_ALPHA32.md`](docs/EXPERIENCE_ALPHA32.md)
 
 ---
 

@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 
-VERSION="0.5.0-alpha.31"
+VERSION="0.5.0-alpha.32"
 ROOT="${HOME}/.nexus"
 VENV_ROOT="${ROOT}/venvs"
 STAMP="$(date +%Y%m%dT%H%M%S)-$$"
@@ -54,8 +54,8 @@ PY
 mkdir -p "$ROOT" "$VENV_ROOT" "$BIN_DIR" "$LAUNCHER_DIR"
 chmod 700 "$ROOT" "$VENV_ROOT" "$BIN_DIR" 2>/dev/null || true
 
-WHEEL="$(find wheels -maxdepth 1 -type f -name 'nexus_termux_agent-0.5.0a31-py3-none-any.whl' -print -quit 2>/dev/null)"
-[ -n "$WHEEL" ] || { echo 'Bundled Alpha.31 wheel is missing. Refusing a partial installation.'; exit 1; }
+WHEEL="$(find wheels -maxdepth 1 -type f -name 'nexus_termux_agent-0.5.0a32-py3-none-any.whl' -print -quit 2>/dev/null)"
+[ -n "$WHEEL" ] || { echo 'Bundled Alpha.32 wheel is missing. Refusing a partial installation.'; exit 1; }
 
 ARCH="$(uname -m)"
 SOURCE_BINARY=""

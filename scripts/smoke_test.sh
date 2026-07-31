@@ -8,7 +8,7 @@ export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
 export XDG_CONFIG_HOME="$TMP_ROOT/config"
 export XDG_DATA_HOME="$TMP_ROOT/data"
 python -m nexus --help >/dev/null
-python -m nexus version | grep -q '0.5.0-alpha.31'
+python -m nexus version | grep -q '0.5.0-alpha.32'
 python -m nexus doctor --json >/dev/null
 python -m nexus health --json | python -c 'import json,sys; assert json.load(sys.stdin)["status"] in {"pass","warning"}'
 python -m nexus components --json | python -c 'import json,sys; assert json.load(sys.stdin)["status"] == "verified"'
@@ -23,4 +23,4 @@ SMOKE_OUTPUT="$(
 )"
 grep -q 'STREAMED=Mock provider received:' <<<"$SMOKE_OUTPUT"
 grep -q 'SIDE=Mock provider received:' <<<"$SMOKE_OUTPUT"
-printf 'NEXUS 0.5.0-alpha.31 smoke test passed\n'
+printf 'NEXUS 0.5.0-alpha.32 smoke test passed\n'

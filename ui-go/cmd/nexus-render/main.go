@@ -12,7 +12,7 @@ import (
 func main() {
 	width := flag.Int("width", 72, "terminal columns")
 	height := flag.Int("height", 78, "terminal rows")
-	state := flag.String("state", "working", "preview state: idle, working, provider, approval")
+	state := flag.String("state", "working", "preview state: boot, idle, working, provider, approval")
 	flag.Parse()
 
 	model := previewModel(strings.ToLower(strings.TrimSpace(*state)))
@@ -21,8 +21,7 @@ func main() {
 
 func previewModel(state string) *ui.Model {
 	model := ui.NewModel("/data/data/com.termux/files/home/nexus-agent", "bridge", "codex", nil)
-	model.Version = "0.5.0-alpha.31"
-	model.SkipBoot()
+	model.Version = "0.5.0-alpha.32"
 	model.GitBranch = "main"
 	model.FileCount = 217
 	model.ToolCount = 14
@@ -30,6 +29,27 @@ func previewModel(state string) *ui.Model {
 	model.Bridge = "codex"
 	model.BridgeName = "OpenAI Codex"
 	model.Permission = "balanced"
+	model.ProviderHealth = "ready"
+	model.MissionRevision = 18
+	model.MissionTeamCount = 5
+	model.Activities = []ui.Activity{
+		{Kind: "CORE", Label: "JSON-RPC bridge", Status: "ONLINE", Detail: "Python core connected"},
+		{Kind: "ROUTE", Label: "OpenAI Codex", Status: "READY", Detail: "Official CLI route healthy"},
+		{Kind: "WORKSPACE", Label: "Repository map", Status: "LOADED", Detail: "217 files indexed · branch main"},
+	}
+	if state == "boot" {
+		model.Motion = "off"
+		model.SetBootTrace(time.Now(), []ui.BootStep{
+			{ID: "CORE", Label: "Core process", Detail: "python runtime linked", Status: "READY", Duration: 11 * time.Millisecond},
+			{ID: "RPC", Label: "Protocol handshake", Detail: "JSON-RPC 1.1 negotiated", Status: "READY", Duration: 12 * time.Millisecond},
+			{ID: "ROUTE", Label: "Provider route", Detail: "codex ready", Status: "READY", Duration: 10 * time.Millisecond},
+			{ID: "SESSION", Label: "Session ledger", Detail: "state recovered", Status: "READY", Duration: 8 * time.Millisecond},
+			{ID: "COMMAND", Label: "Command registry", Detail: "handlers loaded", Status: "READY", Duration: 7 * time.Millisecond},
+		})
+		model.BootUntil = time.Now().Add(time.Second)
+		return model
+	}
+	model.SkipBoot()
 
 	switch state {
 	case "onboarding":
@@ -56,8 +76,12 @@ func previewModel(state string) *ui.Model {
 		)
 	case "approval":
 		model.Busy = true
-		model.TaskID = "task_alpha21"
+		model.TaskID = "mission_alpha32"
 		model.Phase = "ACTING"
+		model.MissionID = "mission_alpha32"
+		model.MissionProgress = 72
+		model.MissionFocus = "Apply the scoped workspace edit"
+		model.MissionEvidence = 3
 		model.Messages = previewMessages()
 		model.OpenDeck(
 			"CHANGE CONTROL // WORKSPACE WRITE",
@@ -75,8 +99,12 @@ func previewModel(state string) *ui.Model {
 		model.Overlay.Provider = "write_file"
 	default:
 		model.Busy = true
-		model.TaskID = "task_alpha21"
+		model.TaskID = "mission_alpha32"
 		model.Phase = "ACTING"
+		model.MissionID = "mission_alpha32"
+		model.MissionProgress = 72
+		model.MissionFocus = "Apply the scoped workspace edit"
+		model.MissionEvidence = 3
 		model.Messages = previewMessages()
 		model.Activities = []ui.Activity{
 			{Kind: "CONTEXT", Label: "Repository map", Status: "LOADED", Detail: "217 files indexed · branch main", TaskID: model.TaskID},
@@ -90,7 +118,7 @@ func previewModel(state string) *ui.Model {
 func previewMessages() []ui.Message {
 	now := time.Now()
 	return []ui.Message{
-		{Role: "YOU", Status: "SENT", Text: "Make provider authorization clear and verify the mobile flow.", Time: now},
-		{Role: "NEXUS", Status: "THINKING", TaskID: "task_alpha21", Text: "Repository mapped. I’m rebuilding the authorization handoff and keeping account secrets inside each provider’s official CLI.", Time: now},
+		{Role: "YOU", Status: "SENT", Text: "Rebuild the mission interface, keep it honest, and verify the mobile flow.", Time: now},
+		{Role: "NEXUS", Status: "THINKING", TaskID: "mission_alpha32", Text: "Repository mapped. I’m rebuilding the mission surface, preserving scoped approvals, and collecting fresh evidence as each slice completes.", Time: now},
 	}
 }

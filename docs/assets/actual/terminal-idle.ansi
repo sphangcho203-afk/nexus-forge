@@ -1,0 +1,74 @@
+[H[2K[38;5;141m[1m◆ NEXUS FORGE // MISSION α.32[0m                                          [38;5;84m[1m● READY[0m[38;5;245m  19:37:39[0m
+[2K[38;5;250mMISSION [0m[38;5;255mIDLE[0m[38;5;245m  nexus-agent/main[0m                                           [38;5;250mACCESS [0m[38;5;214mBALANCED[0m
+[2K[38;5;250mENGINE [0m[38;5;45mOpenAI Codex[0m                                                           [38;5;250mLINK [0m[38;5;84mREADY[0m
+[2K[38;5;250mPROGRESS [0m[38;5;141m[0m[38;5;239m─────────────────[0m[38;5;245m 0%[0m                                          [38;5;250mSTRATEGY [0m[38;5;141mSTANDARD[0m
+[2K[38;5;250mWORK 0  ·  EVIDENCE 0  ·  BLOCKERS 0  ·  TEAM 0[0m
+[2K[38;5;141m[1m◆ ORIENT[0m  [38;5;245m○ PLAN[0m  [38;5;245m○ ACT[0m  [38;5;245m○ VERIFY[0m  [38;5;245m○ REFLECT[0m  [38;5;245m○ REPORT[0m
+[2K
+[2K
+[2K
+[2K[38;5;141m[1mMISSION HOME[0m[38;5;245m  ·  operator ready[0m
+[2K                                 [38;5;255m[1mWELCOME BACK, OPERATOR[0m
+[2K                                 [38;5;84mREADY FOR INSTRUCTION[0m
+[2K[38;5;255m[1mTerminal intelligence that gets things done.[0m
+[2K[38;5;250mDescribe the outcome. NEXUS will contract, plan, act, verify, and report.[0m
+[2K
+[2K                                    [38;5;141m[1m              ◆[0m
+[2K                                [38;5;141m[1m         ╭╲  ╭─────╮  ╱╮[0m
+[2K                               [38;5;255m[1m        ╱██╲ │     │ ╱██╲[0m
+[2K                               [38;5;141m[1m       ▐███▌ │ ● ● │ ▐███▌[0m
+[2K                               [38;5;141m[1m       ▐███▌ ╰─ ⌄ ─╯ ▐███▌[0m
+[2K                                [38;5;141m[1m        ╲██╱ ╭─◈─╮ ╲██╱[0m
+[2K                                 [38;5;141m[1m         ╰───┤ N ├───╯[0m
+[2K                                   [38;5;141m[1m             ╰───╯[0m
+[2K                             [38;5;45m[1m        NEXI // OPERATOR CORE[0m
+[2K
+[2K[38;5;45m[1mSTART A MISSION[0m
+[2K[38;5;141m01 [0m[38;5;255mBUILD[0m[38;5;245m    implement or refactor with proof[0m
+[2K[38;5;141m02 [0m[38;5;255mINSPECT[0m[38;5;245m  map architecture, risks, and gaps[0m
+[2K[38;5;141m03 [0m[38;5;255mDEBUG[0m[38;5;245m    diagnose a failure and verify the repair[0m
+[2K
+[2K[38;5;45mWORKSPACE [0m[38;5;255mnexus-agent/main[0m                                           [38;5;45mENGINE [0m[38;5;255mOpenAI Codex[0m
+[2K[38;5;45mCONTROL [0m[38;5;214mBALANCED[0m                                                            [38;5;45mMEMORY [0m[38;5;84mREADY[0m
+[2K
+[2K[38;5;250m[1mSYSTEM TRUST // READY STATE[0m
+[2K[38;5;84m✓ ROUTE [0m[38;5;250mREADY[0m                                                      [38;5;84m✓ RECOVERY [0m[38;5;250mSUPERVISED[0m
+[2K[38;5;84m✓ CONTROL [0m[38;5;250mSCOPED[0m                                                          [38;5;84m✓ LEDGER [0m[38;5;250mREV 0[0m
+[2K
+[2K[38;5;250m[1mCONTEXT // LOADED[0m
+[2K[38;5;45mFILES [0m[38;5;255m217[0m                                                                       [38;5;45mTOOLS [0m[38;5;255m14[0m
+[2K[38;5;45mAGENTS [0m[38;5;255m5[0m                                                                     [38;5;45mCOMMANDS [0m[38;5;255m85[0m
+[2K
+[2K[38;5;250m[1mRECENT ACTIVITY // STARTUP[0m
+[2K[38;5;84m✓ [0m[38;5;255m[1mWORKSPACE[0m[38;5;250m  FOLDER · 0 files · /data/data/com.termux/files/home/nexus-agent[0m
+[2K[38;5;84m✓ [0m[38;5;255m[1mUI[0m[38;5;250m  FORGE renderer · System console active[0m
+[2K[38;5;84m✓ [0m[38;5;255m[1mCORE[0m[38;5;250m  JSON-RPC bridge · Python core connected[0m
+[2K
+[2K[38;5;245m/run TASK · /providers · /mission · /help commands · @file context · !shell approved[0m
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K[38;5;141m[1mCOMMAND DECK // SEND[0m                                      [38;5;245mEnter send · Esc edit previous[0m
+[2K[38;5;141m[1m▸ [0m[38;5;255m[38;5;141m▏[0m[0m
+[2K[38;5;255mEnter send[0m[38;5;245m  ·  / commands  ·  @ context[0m
+[2K[38;5;245mNEXUS may be wrong · review important changes · uncertainty is reported[0m

@@ -1,29 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="NEXUS FORGE core sigil">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">NEXUS FORGE mark</title>
+  <desc id="desc">A pixel hood surrounding a structural N and verification diamond.</desc>
   <defs>
-    <linearGradient id="edge" x1="88" y1="72" x2="424" y2="440" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#E9D5FF"/><stop offset="0.42" stop-color="#A970FF"/><stop offset="1" stop-color="#22D3EE"/>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B18BFF"/>
+      <stop offset="0.55" stop-color="#7C5CFF"/>
+      <stop offset="1" stop-color="#00F0FF"/>
     </linearGradient>
-    <linearGradient id="rail" x1="150" y1="140" x2="362" y2="372" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#F8F7FF"/><stop offset="0.46" stop-color="#B56CFF"/><stop offset="1" stop-color="#56E6F3"/>
-    </linearGradient>
-    <radialGradient id="field" cx="50%" cy="44%" r="70%">
-      <stop stop-color="#171027"/><stop offset="0.62" stop-color="#090A11"/><stop offset="1" stop-color="#040509"/>
-    </radialGradient>
   </defs>
-  <rect width="512" height="512" fill="#05060A"/>
-  <!-- Broken forge frame: recognizable even at favicon scale. -->
-  <path d="M126 42H386L470 126V210H438V139L373 74H139L74 139V210H42V126Z" fill="url(#edge)"/>
-  <path d="M42 302H74V373L139 438H373L438 373V302H470V386L386 470H126L42 386Z" fill="url(#edge)"/>
-  <path d="M96 151L151 96H361L416 151V361L361 416H151L96 361Z" fill="url(#field)" stroke="#A970FF" stroke-opacity=".25" stroke-width="4"/>
-  <!-- The N is constructed from load-bearing rails, not a font glyph. -->
-  <path d="M142 354V158L176 124H220V238L322 124H370V354L336 388H292V274L190 388H142Z" fill="url(#rail)"/>
-  <path d="M180 164V321L322 164V350" fill="none" stroke="#06070C" stroke-width="35" stroke-linecap="square" stroke-linejoin="miter"/>
-  <path d="M180 164V321L322 164V350" fill="none" stroke="url(#rail)" stroke-width="18" stroke-linecap="square" stroke-linejoin="miter"/>
-  <!-- Evidence core. -->
-  <path d="M256 219L293 256L256 293L219 256Z" fill="#06070C" stroke="#F8F7FF" stroke-width="7"/>
-  <path d="M256 237L275 256L256 275L237 256Z" fill="#22D3EE"/>
-  <circle cx="180" cy="164" r="8" fill="#E9D5FF"/><circle cx="322" cy="164" r="8" fill="#22D3EE"/>
-  <circle cx="180" cy="350" r="8" fill="#22D3EE"/><circle cx="322" cy="350" r="8" fill="#A970FF"/>
-  <!-- Four hard anchors imply control, verification, recovery, report. -->
-  <path d="M28 256H92M420 256H484M256 28V92M256 420V484" stroke="#F8F7FF" stroke-opacity=".42" stroke-width="8"/>
+  <rect x="28" y="28" width="456" height="456" rx="84" fill="#07080D" stroke="#242033" stroke-width="8"/>
+  <path d="M112 190V128h52l38-42 38 42h32l38-42 38 42h52v62" fill="none" stroke="url(#g)" stroke-width="26" stroke-linejoin="miter"/>
+  <path d="M112 190v196h288V190" fill="none" stroke="url(#g)" stroke-width="26"/>
+  <path d="M170 346V178l172 168V178" fill="none" stroke="#F4F1FF" stroke-width="34" stroke-linejoin="miter"/>
+  <path d="M170 346V178l172 168V178" fill="none" stroke="url(#g)" stroke-width="18" stroke-linejoin="miter"/>
+  <rect x="232" y="232" width="48" height="48" transform="rotate(45 256 256)" fill="#07080D" stroke="#00F0FF" stroke-width="10"/>
+  <circle cx="256" cy="256" r="7" fill="#B18BFF"/>
 </svg>

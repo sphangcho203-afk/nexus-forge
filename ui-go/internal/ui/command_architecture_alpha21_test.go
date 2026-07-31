@@ -10,21 +10,21 @@ import (
 
 func TestMobileWorkspaceKeepsTheBrandedArchitectureVisible(t *testing.T) {
 	model := NewModel("/tmp/nexus-agent", "mock", "nexus-mock", nil)
-	model.Version = "0.5.0-alpha.31"
+	model.Version = "0.5.0-alpha.32"
 	model.GitBranch = "main"
 	model.FileCount = 217
 	model.SkipBoot()
 
 	rendered := Render(model, 72, 60, 0)
 	for _, expected := range []string{
-		"◆ NEXUS // MISSION",
+		"◆ NEXUS FORGE // MISSION",
 		"MISSION",
 		"IDLE",
 		"ENGINE",
 		"ACCESS",
 		"MISSION HOME",
 		"WELCOME BACK, OPERATOR",
-		"ROUTE",
+		"ENGINE",
 		"WORKSPACE",
 		"CONTROL",
 		"MEMORY",

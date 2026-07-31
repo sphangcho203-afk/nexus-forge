@@ -3,7 +3,7 @@ from nexus.cli import app
 runner=CliRunner()
 def test_help(): assert runner.invoke(app,["--help"]).exit_code==0
 def test_version():
-    r=runner.invoke(app,["version"]); assert r.exit_code==0 and "0.5.0-alpha.31" in r.stdout
+    r=runner.invoke(app,["version"]); assert r.exit_code==0 and "0.5.0-alpha.32" in r.stdout
 
 
 def test_launch_check_json_has_explicit_status(tmp_path, monkeypatch):
