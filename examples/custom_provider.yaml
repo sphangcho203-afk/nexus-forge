@@ -1,0 +1,6 @@
+providers:
+  local_gateway:
+    type: openai_compatible
+    base_url: https://gateway.example/v1
+    api_key_env: LOCAL_GATEWAY_KEY
+    default_model: configured-model

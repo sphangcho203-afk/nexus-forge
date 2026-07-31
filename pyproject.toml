@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexus-termux-agent"
+version = "0.5.0a25"
+description = "A branded, provider-agnostic terminal AI agent for desktop and mobile repositories"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
+authors = [{name = "NEXUS Contributors"}]
+dependencies = [
+  "typer>=0.12",
+  "rich>=13.7",
+  "prompt_toolkit>=3.0.52,<4",
+  "httpx>=0.27",
+  "PyYAML>=6.0",
+  "platformdirs>=4.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+nexus = "nexus.entrypoint:main"
+
+[tool.setuptools.packages.find]
+include = ["nexus*"]
+
+[tool.setuptools.package-data]
+nexus = ["assets/fonts/*.ttf", "assets/fonts/*.txt"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+asyncio_mode = "auto"

@@ -1,0 +1,9 @@
+routing:
+  default_provider: openrouter
+  default_model: your-model
+  fallback:
+    - groq:backup-model
+agent:
+  permission_mode: balanced
+workspace:
+  allowed_paths: ['.']

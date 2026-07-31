@@ -1,0 +1,60 @@
+[H[2K[38;5;141m[1m◆ NEXUS // COMMAND α.21[0m                                           [38;5;214m[1mACTING[0m
+[2K[38;5;250mSPACE[0m  [38;5;255mnexus-agent/main[0m[38;5;245m · 217 files[0m                     [38;5;250mACCESS[0m  [38;5;214mBALANCED[0m
+[2K[38;5;250mENGINE[0m [38;5;45mOpenAI Codex[0m                                        [38;5;250mSESSION[0m [38;5;255mLOCAL[0m
+[2K[38;5;84m✓ CONTEXT[0m[38;5;239m ─ [0m[38;5;84m✓ PLAN[0m[38;5;239m ─ [0m[38;5;214m[1m◣ ACT[0m[38;5;239m ─ [0m[38;5;245m◇ VERIFY[0m[38;5;239m ─ [0m[38;5;245m◇ REPORT[0m
+[2K[38;5;239m╭─[0m [38;5;214m[1m› REQUEST[0m[38;5;245m // SENT[0m
+[2K[38;5;239m│[0m [38;5;255mMake provider authorization clear and verify the mobile flow.[0m
+[2K[38;5;239m╰─[0m
+[2K[38;5;239m╭─[0m [38;5;141m[1m◆ NEXUS[0m[38;5;245m // THINKING[0m
+[2K[38;5;239m│[0m [38;5;255mRepository mapped. I’m rebuilding the authorization handoff and[0m
+[2K[38;5;239m│[0m [38;5;255mkeeping account secrets inside each provider’s official CLI.[0m
+[2K[38;5;239m╰─[0m
+[2K[38;5;239m╭─[0m [38;5;250mTASK FIELD // CONTROLLED[0m[38;5;245m  active task[0m
+[2K[38;5;239m│[0m [38;5;45mSCOPE[0m        [38;5;255mnexus-agent[0m
+[2K[38;5;239m│[0m [38;5;45mROUTE[0m        [38;5;255mOpenAI Codex[0m
+[2K[38;5;239m│[0m [38;5;45mAUTHORIZATION[0m [38;5;255mprovider-owned browser session[0m
+[2K[38;5;239m│[0m [38;5;45mCHANGE POLICY[0m [38;5;255mBALANCED · scoped approval[0m
+[2K[38;5;239m│[0m [38;5;45mCHECKPOINT[0m   [38;5;255matomic change ledger armed[0m
+[2K[38;5;239m│[0m [38;5;45mSIDE CHANNEL[0m [38;5;141m/btw[0m[38;5;255m available without interruption[0m
+[2K[38;5;239m│[0m [38;5;214mNEXT[0m         [38;5;255mverify changed paths and report evidence[0m
+[2K[38;5;239m│[0m[38;5;245m  ◇[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ◇[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ◇[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ◇[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ◇[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m│[0m[38;5;245m  ┊[0m
+[2K[38;5;239m╰─[0m
+[2K[38;5;141m[1m╭─ CHANGE CONTROL // WORKSPACE WRITE[0m
+[2K[38;5;250mUpdate nexus/bridges/manager.py[0m
+[2K[1;97;48;5;24m› Allow once                   Apply this scoped edit on… RECOMMENDED   [0m
+[2K  [38;5;255m[1mAlways for this repository  [0m [38;5;250mRemember this tool and ri…[0m [38;5;245mPERSIST       [0m
+[2K  [38;5;255m[1mDeny                        [0m [38;5;250mStop this operation       [0m [38;5;245mSAFE          [0m
+[2K  [38;5;255m[1mDeny and say why            [0m [38;5;250mCorrect the plan without …[0m [38;5;245mSTEER         [0m
+[2K[38;5;245mEnter decide · Esc deny[0m
+[2K[38;5;239m╭─[0m [38;5;250mCOMMAND // STEER[0m
+[2K[38;5;239m│[0m [38;5;45m› [0m[38;5;255m[38;5;141m▏[0m[0m
+[2K[38;5;239m╰─[0m [38;5;214m◣[0m[38;5;250m active  [38;5;141m/btw[0m[38;5;250m aside  [38;5;255mEnter steer  Tab queue[0m
+[2K[38;5;245mNEXUS may be wrong · review important changes[0m

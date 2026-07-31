@@ -1,0 +1,78 @@
+[H[2K[38;5;141m[1m◆ NEXUS α.20[0m[38;5;245m  nexus-agent/main[0m                                     [38;5;84mREADY[0m
+[2K[38;5;250mnative · balanced[0m                                       [38;5;245mrepo access: ask[0m
+[2K[38;5;141m━━━━━━━━━[0m[38;5;239m──────────────────────────────────────────────────────────────[0m
+[2K[38;5;214m[1mRequest · sent[0m
+[2K[38;5;255mhello[0m
+[2K
+[2K[38;5;141m[1mNEXUS · failed[0m
+[2K[38;5;255mAnthropic rejected the saved credential.[0m
+[2K[38;5;141m/credentials[0m[38;5;250m  edit the API key, endpoint, or model[0m
+[2K[38;5;141m/provider[0m[38;5;250m  switch to another connected provider[0m
+[2K[38;5;141m/retry[0m[38;5;250m  retry after fixing the provider[0m
+[2K
+[2K[38;5;141m[1mNEXUS · check[0m
+[2K[38;5;255mChecking available providers…[0m
+[2K
+[2K[38;5;141m[1mNEXUS · ready[0m
+[2K[38;5;255m1 provider connected, 1 ready, 2 unavailable.[0m
+[2K
+[2K[38;5;214m[1mRequest · sent[0m
+[2K[38;5;255m/provider[0m
+[2K
+[2K[38;5;141m[1mNEXUS · open[0m
+[2K[38;5;255mOpening engine selector.[0m
+[2K[38;5;255m[0m
+[2K[38;5;255mTip: choose the engine that best fits your task.[0m
+[2K[38;5;255mAll changes are saved to your session.[0m
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K[38;5;141m[1mENGINE  choose how NEXUS thinks[0m
+[2K [1;97;48;5;24m› Codex                  ChatGPT account                CONNECTED     [0m
+[2K
+[2K   [38;5;255m[1mClaude Code           [0m [38;5;250mofficial account              [0m [38;5;214mSIGN IN       [0m
+[2K
+[2K   [38;5;255m[1mLocal model           [0m [38;5;250mOllama · local runtime        [0m [38;5;214mOFFLINE       [0m
+[2K
+[2K   [38;5;255m[1mAPI endpoint          [0m [38;5;250mOpenAI · Anthropic            [0m [38;5;245mADD KEY       [0m
+[2K
+[2K   [38;5;255m[1mNEXUS mock            [0m [38;5;250moffline diagnostics           [0m [38;5;84mREADY         [0m
+[2K
+[2K   [38;5;45m[1mConnections           [0m [38;5;250mMCP services · APIs           [0m [38;5;245mTOOLS         [0m
+[2K
+[2K   [38;5;245mManage details        [0m [38;5;250mkeys · endpoints · models     [0m [38;5;245mADVANCED      [0m
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K
+[2K[38;5;245mEnter use/sign in · t test · e details · Esc close[0m
+[2K[38;5;45m› [0m[38;5;255m/btw[38;5;141m▏[0m[0m
+[2K[38;5;141m/provider[0m[38;5;250m engine  [38;5;141m/btw[0m[38;5;250m aside  [38;5;255mEnter[0m[38;5;250m send[0m
+[2K[38;5;245mNEXUS may be wrong · review important changes[0m

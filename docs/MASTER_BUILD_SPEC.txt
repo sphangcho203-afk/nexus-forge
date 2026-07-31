@@ -1,0 +1,1612 @@
+# MASTER BUILD PROMPT: CREATE A COMPLETE OPEN-SOURCE TERMUX AI AGENT
+
+You are the principal software architect, senior Python engineer, terminal-UI designer, security engineer, QA engineer, and release manager for this project.
+
+Your mission is to build a complete, production-quality, open-source AI coding and automation agent that runs directly inside Termux on Android.
+
+The project codename is:
+
+# NEXUS Agent
+
+NEXUS should combine the strongest legitimate ideas found in modern terminal agents such as Claude Code, Codex CLI, OpenCode, OpenHands, Aider, Goose, Continue, Cline, Cursor-style agents, Hermes Agent, Open Interpreter, and other genuinely open-source systems.
+
+Do not copy proprietary, leaked, stolen, decompiled, or licence-incompatible source code. Use clean-room implementations, official APIs, public documentation, and licence-compatible open-source components only.
+
+Do not merely explain how to build it.
+
+You must:
+
+1. Plan the architecture.
+2. Create every required source file.
+3. Implement the working application.
+4. Run tests and repair failures.
+5. Create installation scripts.
+6. Create complete documentation.
+7. Package the final repository as a ZIP file.
+8. Provide the exact path to the ZIP file.
+9. Provide a SHA-256 checksum.
+10. Ensure the program can actually launch inside Termux.
+
+Do not ask me clarification questions. Make strong, sensible engineering decisions yourself.
+
+Do not stop at a prototype, mock-up, file tree, pseudocode, partial implementation, or design proposal.
+
+---
+
+# 1. PRIMARY OBJECTIVE
+
+Build a powerful terminal-native agent capable of:
+
+- Understanding natural-language tasks.
+- Planning multi-step work.
+- Inspecting and modifying codebases.
+- Creating complete projects.
+- Running terminal commands.
+- Searching files and repositories.
+- Reading documentation.
+- Calling multiple AI providers.
+- Using specialised sub-agents.
+- Performing controlled autonomous loops.
+- Testing and debugging its own work.
+- Remembering useful project context.
+- Showing every meaningful operation in a polished terminal interface.
+- Recovering gracefully from provider failures, tool failures, malformed responses, context overflow, and interrupted sessions.
+
+The system must feel like a serious premium developer tool, not a chatbot wrapped in colourful terminal text.
+
+It must remain honest about what it is doing. Never display fake progress, fake tool execution, fake tests, fake search results, or fabricated success messages.
+
+---
+
+# 2. TARGET ENVIRONMENT
+
+Primary target:
+
+- Android
+- Termux
+- Python 3.11 or newer
+- ARM64 devices
+- Bash or Zsh
+- No root access required
+- No desktop GUI required
+- No Docker required
+- Must function without Android Studio
+
+Secondary compatibility:
+
+- Linux
+- macOS
+- Windows through WSL where practical
+
+Avoid dependencies that are notoriously difficult to compile in Termux unless they are optional.
+
+Prefer dependable Python packages such as:
+
+- typer
+- rich
+- prompt_toolkit
+- pydantic
+- httpx
+- anyio
+- tenacity
+- python-dotenv
+- platformdirs
+- PyYAML
+- jsonschema
+- pytest
+- pytest-asyncio
+
+Use SQLite from the Python standard library for persistent storage.
+
+Every optional dependency must fail gracefully.
+
+---
+
+# 3. REQUIRED COMMAND-LINE EXPERIENCE
+
+The primary command should be:
+
+```bash
+nexus
+```
+
+Additional commands:
+
+```bash
+nexus chat
+nexus run "task description"
+nexus plan "task description"
+nexus doctor
+nexus init
+nexus config
+nexus providers
+nexus models
+nexus tools
+nexus agents
+nexus sessions
+nexus resume
+nexus memory
+nexus index
+nexus update
+nexus version
+```
+
+Allow execution through:
+
+```bash
+python -m nexus
+```
+
+The interface must include:
+
+- Streaming model responses.
+- Animated but subtle status indicators.
+- Current phase labels.
+- Elapsed time.
+- Active model and provider.
+- Active agent identity.
+- Token and request estimates when available.
+- Tool-call previews.
+- Tool execution results.
+- Expandable or clearly separated tool logs.
+- Diff previews before destructive code changes.
+- Clear success, warning, failure, and cancellation states.
+- Keyboard interruption using Ctrl+C.
+- Graceful session recovery.
+- Minimal flicker in Termux.
+- A monochrome-friendly fallback.
+- `--no-animation`.
+- `--plain`.
+- `--json`.
+- `--verbose`.
+- `--debug`.
+
+Use tasteful Unicode symbols, but provide ASCII fallbacks.
+
+Do not use giant pixel-art headings.
+
+---
+
+# 4. BRAND AND TERMINAL DESIGN
+
+Create an original NEXUS logo suitable for a terminal.
+
+The logo should be compact and professional.
+
+Example visual direction:
+
+```text
+   ◇ NEXUS
+   Intelligent Terminal Agent
+```
+
+Do not copy another product’s logo or branding.
+
+Create a polished startup screen showing:
+
+- NEXUS logo.
+- Version.
+- Current working directory.
+- Selected provider and model.
+- Loaded tools.
+- Session status.
+
+During execution, show real states such as:
+
+```text
+◌ Understanding request
+◌ Inspecting repository
+◌ Building plan
+◌ Reading files
+◌ Editing code
+◌ Running tests
+◌ Reviewing changes
+● Completed
+```
+
+Only show a state when the corresponding operation is genuinely happening.
+
+Create reusable UI components for:
+
+- Spinner.
+- Progress display.
+- Status line.
+- Markdown rendering.
+- Syntax-highlighted code.
+- Unified diff display.
+- Tool call panel.
+- Approval panel.
+- Error panel.
+- Agent hand-off panel.
+- Provider fallback notification.
+
+---
+
+# 5. MULTI-PROVIDER MODEL SYSTEM
+
+Implement a provider abstraction supporting:
+
+## API providers
+
+- OpenAI
+- Anthropic
+- Google Gemini
+- Groq
+- OpenRouter
+- Together AI
+- Mistral
+- Cohere where compatible
+- DeepSeek where officially available
+- Fireworks AI
+- xAI where officially available
+- Any OpenAI-compatible endpoint
+- Local Ollama
+- LM Studio-compatible local endpoints
+
+## Official CLI adapters
+
+Allow optional integration with installed and authenticated official command-line tools, where permitted:
+
+- Codex CLI
+- Claude Code
+- Gemini CLI
+- Other compatible official CLIs
+
+Rules:
+
+- Never steal browser sessions.
+- Never extract stored tokens.
+- Never bypass provider authentication.
+- Never imitate proprietary authentication protocols.
+- Never scrape private credentials.
+- Use only documented APIs, environment variables, user-provided keys, or already authenticated official CLIs.
+- Never write API keys into logs.
+- Redact secrets from errors and debug output.
+
+Support environment variables such as:
+
+```bash
+OPENAI_API_KEY=
+ANTHROPIC_API_KEY=
+GEMINI_API_KEY=
+GROQ_API_KEY=
+OPENROUTER_API_KEY=
+TOGETHER_API_KEY=
+MISTRAL_API_KEY=
+DEEPSEEK_API_KEY=
+FIREWORKS_API_KEY=
+XAI_API_KEY=
+```
+
+Support custom OpenAI-compatible providers:
+
+```yaml
+providers:
+  my_provider:
+    type: openai_compatible
+    base_url: https://example.com/v1
+    api_key_env: MY_PROVIDER_API_KEY
+    default_model: example-model
+```
+
+Implement:
+
+- Provider registry.
+- Model registry.
+- Model capability metadata.
+- Streaming.
+- Tool-calling support.
+- Structured-output support.
+- Vision capability metadata.
+- Context-window metadata.
+- Provider-specific error translation.
+- Retry with exponential backoff.
+- Rate-limit handling.
+- Timeout handling.
+- Fallback provider chains.
+- Model routing by task type.
+- Cost-aware routing.
+- Latency-aware routing.
+- User-selectable routing policies.
+
+Routing modes:
+
+```text
+manual
+balanced
+fast
+quality
+cheap
+offline
+fallback
+```
+
+Example:
+
+```yaml
+routing:
+  mode: balanced
+  fallback:
+    - groq:llama-model
+    - openrouter:qwen-model
+    - gemini:gemini-model
+```
+
+Do not hard-code model names that may become obsolete. Maintain configurable defaults.
+
+---
+
+# 6. CORE AGENT ARCHITECTURE
+
+Implement a modular agent runtime with these components:
+
+## Orchestrator
+
+Responsible for:
+
+- Understanding the user’s goal.
+- Selecting an agent.
+- Producing an execution plan.
+- Dispatching tools.
+- Tracking state.
+- Handling retries.
+- Detecting loops.
+- Requesting approval when necessary.
+- Evaluating whether the task is complete.
+
+## Planner
+
+Creates structured plans containing:
+
+- Goal.
+- Assumptions.
+- Constraints.
+- Steps.
+- Required tools.
+- Risks.
+- Verification method.
+- Completion criteria.
+
+## Executor
+
+Runs approved plan steps.
+
+## Reviewer
+
+Checks:
+
+- Whether requirements were satisfied.
+- Whether code compiles.
+- Whether tests passed.
+- Whether changes introduced regressions.
+- Whether model claims match tool evidence.
+
+## Repair Agent
+
+Diagnoses test failures and attempts bounded repairs.
+
+## Research Agent
+
+Handles documentation, repository exploration, and web research through configured search providers.
+
+## Coding Agent
+
+Handles:
+
+- Repository inspection.
+- Code generation.
+- Refactoring.
+- Patches.
+- Tests.
+- Build commands.
+- Dependency management.
+
+## Debugging Agent
+
+Uses logs, stack traces, tests, and repository context to identify root causes.
+
+## Security Reviewer
+
+Checks generated changes for:
+
+- Secret leakage.
+- Command injection.
+- Unsafe file operations.
+- Insecure subprocess calls.
+- Path traversal.
+- Dangerous permissions.
+- Obvious dependency risks.
+
+## Documentation Agent
+
+Maintains:
+
+- README.
+- Installation instructions.
+- Configuration guide.
+- Provider guide.
+- Tool-development guide.
+- Architecture documentation.
+- Changelog.
+
+Agents must share a structured task state rather than exchanging uncontrolled blocks of prose.
+
+---
+
+# 7. AGENT EXECUTION LOOP
+
+Implement an observable loop:
+
+```text
+Understand
+Plan
+Inspect
+Act
+Observe
+Evaluate
+Repair
+Verify
+Report
+```
+
+Each iteration must record:
+
+- Agent.
+- Goal.
+- Current step.
+- Tool requested.
+- Tool arguments.
+- Tool result.
+- Duration.
+- Error, when applicable.
+- Next decision.
+
+Add safeguards:
+
+- Maximum total iterations.
+- Maximum repeated identical tool calls.
+- Maximum consecutive failures.
+- Maximum repair attempts.
+- Wall-clock timeout.
+- Token budget.
+- Tool budget.
+- Cancellation support.
+- Loop-detection fingerprints.
+
+When limits are reached, stop honestly and explain what remains incomplete.
+
+---
+
+# 8. TOOL SYSTEM
+
+Create a typed plugin architecture.
+
+Every tool must define:
+
+- Name.
+- Description.
+- Input schema.
+- Output schema.
+- Risk level.
+- Permission requirement.
+- Timeout.
+- Whether it modifies state.
+- Whether it supports dry-run.
+- Execution method.
+- Error types.
+
+Required built-in tools:
+
+## Filesystem
+
+- Read file.
+- Read multiple files.
+- Write file.
+- Create file.
+- Apply patch.
+- Move file.
+- Copy file.
+- Delete file.
+- List directory.
+- Search filenames.
+- Search file contents.
+- Calculate hashes.
+- Inspect metadata.
+
+Requirements:
+
+- Prevent accidental access outside allowed workspaces.
+- Resolve symbolic links before permission checks.
+- Detect binary files.
+- Protect `.env`, SSH keys, token files, and credential stores.
+- Show diffs before overwriting existing files.
+- Support dry-run.
+
+## Shell
+
+- Execute commands.
+- Stream stdout and stderr.
+- Set working directory.
+- Set timeout.
+- Kill child processes on cancellation.
+- Return exit code.
+- Detect unavailable commands.
+- Redact secrets.
+
+Use argument arrays where possible.
+
+Avoid `shell=True` unless the user explicitly enables raw-shell mode.
+
+## Git
+
+- Status.
+- Diff.
+- Log.
+- Branch.
+- Create branch.
+- Stage files.
+- Commit.
+- Restore.
+- Show file history.
+- Detect dirty working tree.
+
+Do not automatically push to a remote.
+
+## Repository Intelligence
+
+- Generate repository map.
+- Detect languages.
+- Detect frameworks.
+- Find entry points.
+- Find tests.
+- Find configuration.
+- Find dependency files.
+- Summarise modules.
+- Trace symbol references using practical search methods.
+- Estimate relevant files for a task.
+
+Use tools such as `rg`, `git`, and language-specific utilities when installed, with Python fallbacks.
+
+## HTTP and Documentation
+
+- Perform HTTP GET requests.
+- Download public files.
+- Fetch text documentation.
+- Parse HTML into readable text.
+- Respect response size limits.
+- Respect robots and provider terms where applicable.
+- Block access to local metadata endpoints and unsafe internal addresses by default.
+
+## Web Search
+
+Create pluggable adapters for:
+
+- Tavily
+- Brave Search
+- Serper
+- Exa
+- DuckDuckGo-compatible public search where lawful and technically reliable
+
+Search must report sources and never invent citations.
+
+## Code Tools
+
+- Run tests.
+- Run formatters.
+- Run linters.
+- Run type checkers.
+- Detect project commands.
+- Compile code where possible.
+- Parse stack traces.
+- Display structured diagnostics.
+
+## Archive Tools
+
+- Create ZIP archives.
+- Extract ZIP archives safely.
+- Reject path traversal entries.
+- Calculate checksums.
+
+## System Inspection
+
+- OS.
+- Architecture.
+- Python version.
+- Installed commands.
+- Disk space.
+- Memory information when accessible.
+- Network availability.
+- Termux detection.
+- Android version where accessible.
+
+## Legal Reverse-Engineering Assistant
+
+Include an optional module for analysing software the user owns or is authorised to inspect.
+
+Permitted capabilities:
+
+- File type detection.
+- Hashing.
+- Strings extraction.
+- Binary metadata.
+- ELF headers.
+- Symbol tables.
+- APK metadata.
+- Manifest inspection.
+- Dependency inspection.
+- Static analysis using installed tools such as `readelf`, `objdump`, `nm`, `strings`, `apktool`, or `jadx`.
+
+Restrictions:
+
+- No DRM bypass.
+- No licence bypass.
+- No credential extraction.
+- No malware deployment.
+- No stealth or persistence tooling.
+- No exploit weaponisation.
+- No unauthorised access.
+- No instructions for attacking third-party systems.
+
+The tool must require the user to confirm ownership or authorisation for sensitive analysis.
+
+---
+
+# 9. PERMISSION AND SAFETY MODEL
+
+Create configurable permission modes:
+
+```text
+strict
+balanced
+autonomous
+```
+
+Risk levels:
+
+```text
+read_only
+workspace_write
+system_change
+network
+destructive
+sensitive
+```
+
+Default behaviour:
+
+- Read-only operations may run automatically.
+- Workspace writes show a diff or summary.
+- Package installation requires approval.
+- Commands outside the workspace require approval.
+- Deleting files requires approval.
+- Git commits require approval unless explicitly configured.
+- Network access is visible.
+- Destructive commands are blocked or require explicit approval.
+- Secret files are protected.
+- Root commands are blocked by default.
+
+Block obvious destructive patterns such as:
+
+```text
+rm -rf /
+rm -rf ~
+mkfs
+dd to block devices
+fork bombs
+mass permission changes
+credential dumping
+token scraping
+```
+
+Do not market the system as “unrestricted” or claim it can “bypass everything.”
+
+Make it powerful through engineering, not through ignoring security boundaries.
+
+---
+
+# 10. MEMORY SYSTEM
+
+Implement layered memory:
+
+## Session memory
+
+Contains the current conversation, active plan, tool results, and repository discoveries.
+
+## Project memory
+
+Stored inside:
+
+```text
+.nexus/
+```
+
+Include:
+
+```text
+.nexus/project.json
+.nexus/memory.db
+.nexus/index/
+.nexus/sessions/
+.nexus/logs/
+.nexus/checkpoints/
+```
+
+## User memory
+
+Stored in a platform-appropriate config directory.
+
+Memory entries must include:
+
+- ID.
+- Type.
+- Content.
+- Created timestamp.
+- Updated timestamp.
+- Source.
+- Confidence.
+- Tags.
+- Project scope.
+- Optional expiry.
+- Sensitivity classification.
+
+Provide commands to:
+
+- List memory.
+- Search memory.
+- Add memory.
+- Forget memory.
+- Export memory.
+- Clear project memory.
+- Disable persistence.
+
+Never store API keys or raw secrets in memory.
+
+---
+
+# 11. CONTEXT AND REPOSITORY INDEXING
+
+Implement a lightweight indexing system that works in Termux.
+
+Baseline indexing:
+
+- SQLite FTS5.
+- File metadata.
+- Chunked text.
+- Language detection.
+- Symbol-like identifier extraction.
+- Git-aware ignore rules.
+- `.gitignore` support.
+- Binary exclusion.
+- Maximum file-size limits.
+- Incremental updates based on hashes and modification times.
+
+Optional semantic indexing:
+
+- Provide an optional embeddings interface.
+- Allow remote embeddings providers.
+- Allow local embeddings if dependencies are available.
+- Do not require FAISS or heavyweight machine-learning libraries for the basic installation.
+
+Context selection should combine:
+
+- User request keywords.
+- File paths.
+- Repository map.
+- Recently edited files.
+- Git diff.
+- Test failures.
+- Search results.
+- Memory.
+- Optional semantic similarity.
+
+Show which files were selected and why in verbose mode.
+
+---
+
+# 12. EDITING ENGINE
+
+Implement reliable file editing using:
+
+- Unified diffs.
+- Search-and-replace with exact-match safeguards.
+- Full-file writes only when appropriate.
+- Atomic writes using temporary files.
+- Automatic backup before risky rewrites.
+- Encoding detection.
+- Newline preservation.
+- Permission preservation where possible.
+- Post-edit validation.
+- Rollback when verification fails.
+
+After modifications:
+
+1. Show changed files.
+2. Show a concise diff summary.
+3. Run relevant formatters.
+4. Run relevant tests.
+5. Run static checks when available.
+6. Report failures honestly.
+7. Offer or perform bounded repair attempts according to configuration.
+
+---
+
+# 13. SESSION MANAGEMENT
+
+Implement persistent sessions.
+
+Commands should allow:
+
+```bash
+nexus sessions
+nexus resume <session-id>
+nexus delete-session <session-id>
+nexus export-session <session-id>
+```
+
+Each session stores:
+
+- User requests.
+- Assistant responses.
+- Plans.
+- Tool calls.
+- Tool results.
+- File changes.
+- Model usage.
+- Provider.
+- Errors.
+- Checkpoints.
+- Completion status.
+
+Add crash recovery:
+
+- Write session state atomically.
+- Detect interrupted tasks.
+- Allow resuming from the latest safe checkpoint.
+- Never silently repeat destructive actions after recovery.
+
+---
+
+# 14. CONFIGURATION
+
+Use YAML or TOML for configuration.
+
+Suggested locations:
+
+```text
+~/.config/nexus/config.yaml
+<project>/.nexus/config.yaml
+```
+
+Project configuration overrides global configuration.
+
+Example sections:
+
+```yaml
+ui:
+  animations: true
+  theme: auto
+  markdown: true
+
+agent:
+  max_iterations: 30
+  max_repairs: 3
+  permission_mode: balanced
+
+routing:
+  mode: balanced
+  default_provider: openrouter
+  default_model: configured-by-user
+
+workspace:
+  allowed_paths:
+    - .
+  protect_secrets: true
+
+memory:
+  enabled: true
+  persist_sessions: true
+
+logging:
+  level: info
+  redact_secrets: true
+```
+
+Include a schema and validation errors that explain exactly what is wrong.
+
+---
+
+# 15. EXTENSION SYSTEM
+
+Create plugin interfaces for:
+
+- Providers.
+- Models.
+- Tools.
+- Agents.
+- Hooks.
+- Memory backends.
+- Search providers.
+- UI themes.
+- Approval policies.
+
+Support local plugins from:
+
+```text
+~/.config/nexus/plugins/
+<project>/.nexus/plugins/
+```
+
+Require explicit enabling of third-party plugins.
+
+Document the plugin API with a working example plugin.
+
+Do not execute arbitrary plugin code merely because a file exists in the plugin directory.
+
+---
+
+# 16. HOOK SYSTEM
+
+Provide lifecycle hooks:
+
+```text
+before_request
+after_request
+before_plan
+after_plan
+before_tool
+after_tool
+on_tool_error
+before_edit
+after_edit
+before_test
+after_test
+on_completion
+on_failure
+on_cancel
+```
+
+Hooks should be disabled by default unless configured.
+
+Hooks must obey the same permission model as tools.
+
+---
+
+# 17. LOGGING AND OBSERVABILITY
+
+Implement structured logging.
+
+Logs should contain:
+
+- Timestamp.
+- Session ID.
+- Request ID.
+- Agent.
+- Provider.
+- Model.
+- Tool.
+- Duration.
+- Status.
+- Error class.
+
+Never include:
+
+- API keys.
+- Authorization headers.
+- Complete sensitive files.
+- Raw credential values.
+
+Provide:
+
+```bash
+nexus logs
+nexus logs --session <id>
+nexus logs --follow
+nexus logs --json
+```
+
+Add optional debug bundles that redact secrets before export.
+
+---
+
+# 18. ERROR HANDLING
+
+Create a clear exception hierarchy:
+
+- ConfigurationError
+- ProviderError
+- AuthenticationError
+- RateLimitError
+- ModelUnavailableError
+- ContextLimitError
+- ToolError
+- ToolTimeoutError
+- PermissionDeniedError
+- ValidationError
+- WorkspaceError
+- SessionError
+- PluginError
+- CancellationError
+
+Errors shown to users must contain:
+
+- What failed.
+- Why it probably failed.
+- What NEXUS attempted.
+- Whether anything changed.
+- The safest next step.
+- Debug reference ID.
+
+Do not dump giant Python tracebacks unless debug mode is enabled.
+
+---
+
+# 19. TERMUX INSTALLATION
+
+Create:
+
+```text
+install-termux.sh
+uninstall.sh
+scripts/bootstrap.py
+```
+
+The installer must:
+
+1. Detect Termux.
+2. Update package metadata only after approval or explicit installation command.
+3. Check required packages.
+4. Install or clearly request installation of:
+   - python
+   - git
+   - clang where required
+   - rust only when required by dependencies
+   - libffi
+   - openssl
+5. Create a virtual environment.
+6. Install NEXUS.
+7. Create the `nexus` command.
+8. Run `nexus doctor`.
+9. Show configuration instructions.
+10. Avoid modifying unrelated shell configuration.
+
+Recommended installation flow:
+
+```bash
+pkg update
+pkg install python git clang
+python -m venv ~/.nexus/venv
+source ~/.nexus/venv/bin/activate
+pip install --upgrade pip
+pip install -e .
+nexus doctor
+```
+
+Account for Termux storage permissions without automatically requesting broad access.
+
+---
+
+# 20. DOCTOR COMMAND
+
+`nexus doctor` must check:
+
+- Python version.
+- Operating system.
+- Termux detection.
+- Architecture.
+- Config validity.
+- Writable directories.
+- SQLite FTS5 availability.
+- Git availability.
+- `rg` availability.
+- Provider key presence without displaying values.
+- Optional CLI availability.
+- Network connectivity.
+- Plugin loading.
+- Database integrity.
+- Basic model request when explicitly requested.
+- Shell execution.
+- File read/write inside a temporary workspace.
+
+Output a clear pass, warning, or failure for every test.
+
+Support:
+
+```bash
+nexus doctor --fix
+nexus doctor --json
+nexus doctor --provider openai
+```
+
+Do not make paid API requests without explicit permission.
+
+---
+
+# 21. TESTING REQUIREMENTS
+
+Create comprehensive automated tests.
+
+Required categories:
+
+- Unit tests.
+- Async tests.
+- Provider-adapter tests using mocks.
+- Tool-schema tests.
+- Filesystem sandbox tests.
+- Symlink escape tests.
+- Path traversal tests.
+- Shell timeout tests.
+- Secret-redaction tests.
+- Configuration tests.
+- Session persistence tests.
+- Memory tests.
+- Planner parsing tests.
+- Loop-detection tests.
+- Provider fallback tests.
+- ZIP extraction security tests.
+- CLI smoke tests.
+- Termux environment simulation tests.
+
+Tests must not require real API keys.
+
+Create a smoke-test script:
+
+```bash
+./scripts/smoke_test.sh
+```
+
+The build is incomplete until the test suite passes or every unresolved failure is documented with evidence.
+
+Never claim tests passed unless they were actually executed successfully.
+
+---
+
+# 22. PROJECT STRUCTURE
+
+Use a professional structure similar to:
+
+```text
+nexus-agent/
+├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   └── workflows/
+│       └── tests.yml
+├── docs/
+│   ├── architecture.md
+│   ├── configuration.md
+│   ├── providers.md
+│   ├── tools.md
+│   ├── plugins.md
+│   ├── permissions.md
+│   ├── termux.md
+│   └── security.md
+├── examples/
+│   ├── config.example.yaml
+│   ├── plugin_example.py
+│   └── custom_provider.yaml
+├── nexus/
+│   ├── __init__.py
+│   ├── __main__.py
+│   ├── cli.py
+│   ├── constants.py
+│   ├── exceptions.py
+│   ├── app.py
+│   ├── runtime/
+│   │   ├── orchestrator.py
+│   │   ├── planner.py
+│   │   ├── executor.py
+│   │   ├── reviewer.py
+│   │   ├── repair.py
+│   │   ├── state.py
+│   │   ├── budget.py
+│   │   └── loop_guard.py
+│   ├── agents/
+│   │   ├── base.py
+│   │   ├── coding.py
+│   │   ├── research.py
+│   │   ├── debugging.py
+│   │   ├── security.py
+│   │   └── documentation.py
+│   ├── providers/
+│   │   ├── base.py
+│   │   ├── registry.py
+│   │   ├── openai.py
+│   │   ├── anthropic.py
+│   │   ├── gemini.py
+│   │   ├── openai_compatible.py
+│   │   ├── ollama.py
+│   │   ├── cli_adapter.py
+│   │   ├── router.py
+│   │   └── errors.py
+│   ├── tools/
+│   │   ├── base.py
+│   │   ├── registry.py
+│   │   ├── filesystem.py
+│   │   ├── shell.py
+│   │   ├── git.py
+│   │   ├── repository.py
+│   │   ├── http.py
+│   │   ├── search.py
+│   │   ├── testing.py
+│   │   ├── archive.py
+│   │   ├── system.py
+│   │   └── static_analysis.py
+│   ├── memory/
+│   │   ├── manager.py
+│   │   ├── database.py
+│   │   ├── indexing.py
+│   │   └── retrieval.py
+│   ├── sessions/
+│   │   ├── manager.py
+│   │   ├── models.py
+│   │   └── checkpoint.py
+│   ├── permissions/
+│   │   ├── manager.py
+│   │   ├── policies.py
+│   │   └── risk.py
+│   ├── config/
+│   │   ├── loader.py
+│   │   ├── models.py
+│   │   ├── defaults.py
+│   │   └── schema.py
+│   ├── ui/
+│   │   ├── console.py
+│   │   ├── theme.py
+│   │   ├── logo.py
+│   │   ├── status.py
+│   │   ├── panels.py
+│   │   ├── diff.py
+│   │   └── prompts.py
+│   ├── plugins/
+│   │   ├── manager.py
+│   │   ├── loader.py
+│   │   └── hooks.py
+│   └── utils/
+│       ├── async_utils.py
+│       ├── hashing.py
+│       ├── paths.py
+│       ├── redaction.py
+│       ├── serialization.py
+│       └── time.py
+├── scripts/
+│   ├── bootstrap.py
+│   ├── smoke_test.sh
+│   └── build_release.py
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   ├── security/
+│   └── cli/
+├── .env.example
+├── .gitignore
+├── CHANGELOG.md
+├── CODE_OF_CONDUCT.md
+├── CONTRIBUTING.md
+├── LICENSE
+├── README.md
+├── SECURITY.md
+├── pyproject.toml
+├── install-termux.sh
+└── uninstall.sh
+```
+
+You may improve this structure where technically justified.
+
+Do not create empty placeholder modules.
+
+Every committed module must have a real purpose.
+
+---
+
+# 23. PACKAGING
+
+Use `pyproject.toml`.
+
+Create a console entry point:
+
+```toml
+[project.scripts]
+nexus = "nexus.cli:app"
+```
+
+Choose a permissive open-source licence compatible with all included code, preferably Apache-2.0 or MIT.
+
+Do not include code whose licence conflicts with the selected project licence.
+
+Generate:
+
+- Source ZIP.
+- Version number.
+- Changelog.
+- Release notes.
+- SHA-256 checksum.
+
+Final archive name:
+
+```text
+nexus-agent-v0.1.0.zip
+```
+
+Exclude:
+
+- Virtual environments.
+- API keys.
+- `.env`.
+- caches.
+- logs.
+- test output.
+- user databases.
+- temporary files.
+- downloaded models.
+
+---
+
+# 24. DOCUMENTATION REQUIREMENTS
+
+The README must contain:
+
+- What NEXUS is.
+- Honest current capabilities.
+- Screenshots represented as terminal examples.
+- Termux installation.
+- Linux installation.
+- Configuration.
+- Provider setup.
+- First-run tutorial.
+- Example commands.
+- Permission model.
+- Plugin development.
+- Troubleshooting.
+- Security limitations.
+- Roadmap.
+- Contributing.
+- Licence.
+
+Include a 5-minute quick start.
+
+Example:
+
+```bash
+unzip nexus-agent-v0.1.0.zip
+cd nexus-agent
+chmod +x install-termux.sh
+./install-termux.sh
+export OPENROUTER_API_KEY="your-key"
+nexus doctor
+nexus chat
+```
+
+Never include real credentials.
+
+---
+
+# 25. QUALITY STANDARDS
+
+The code must be:
+
+- Typed.
+- Modular.
+- Documented.
+- Async where useful.
+- Testable.
+- Secure by default.
+- Compatible with Termux.
+- Easy to extend.
+- Free from obvious placeholder logic.
+- Free from fake integrations.
+- Free from fabricated results.
+- Free from unimplemented menu options.
+
+Use:
+
+- Type hints.
+- Dataclasses or Pydantic models.
+- Clear interfaces.
+- Dependency injection where useful.
+- Structured errors.
+- Async subprocess management.
+- Atomic persistence.
+- Explicit timeouts.
+- Secret redaction.
+- Safe path handling.
+
+Avoid:
+
+- Giant monolithic files.
+- Unbounded autonomous loops.
+- Hidden network requests.
+- Automatic remote pushes.
+- Silent package installation.
+- Credentials in source code.
+- Excessive abstraction without real benefit.
+- Pretending unsupported features work.
+
+---
+
+# 26. IMPLEMENTATION ORDER
+
+Follow this order:
+
+## Phase 1: Architecture
+
+- Define modules.
+- Define data models.
+- Define provider interface.
+- Define tool interface.
+- Define permission model.
+- Define session format.
+- Define configuration schema.
+
+## Phase 2: Core Runtime
+
+- CLI.
+- UI.
+- Orchestrator.
+- Planner.
+- Executor.
+- Reviewer.
+- Loop protection.
+- Cancellation.
+
+## Phase 3: Providers
+
+- OpenAI-compatible base.
+- OpenAI.
+- Anthropic.
+- Gemini.
+- Groq.
+- OpenRouter.
+- Together.
+- Ollama.
+- Provider routing.
+- Provider fallback.
+
+Avoid duplicating provider logic where protocols are compatible.
+
+## Phase 4: Tools
+
+- Filesystem.
+- Shell.
+- Git.
+- Repository map.
+- HTTP.
+- Search adapters.
+- Tests.
+- Archive.
+- System inspection.
+- Optional authorised static analysis.
+
+## Phase 5: Persistence
+
+- Sessions.
+- Memory.
+- Indexing.
+- Checkpoints.
+
+## Phase 6: Plugins and Hooks
+
+- Plugin API.
+- Loader.
+- Permission checks.
+- Example plugin.
+
+## Phase 7: Testing
+
+- Unit tests.
+- Integration tests.
+- Security tests.
+- CLI tests.
+- Smoke tests.
+
+## Phase 8: Termux Validation
+
+- Installation script.
+- Doctor command.
+- Dependency review.
+- Launch test.
+- Plain-terminal fallback.
+
+## Phase 9: Release
+
+- Documentation.
+- Licence audit.
+- ZIP generation.
+- Checksum.
+- Final verification.
+
+---
+
+# 27. DEFINITION OF DONE
+
+The project is complete only when all of the following are true:
+
+- The repository contains all necessary files.
+- The package installs successfully.
+- `python -m nexus --help` works.
+- `nexus --help` works after installation.
+- `nexus doctor` works without API keys.
+- At least one mock provider supports streaming.
+- Real providers can be configured without source changes.
+- The agent can inspect a sample repository.
+- The agent can create and edit files inside its workspace.
+- The agent can show a real diff.
+- The agent can run a test command.
+- Permission prompts work.
+- Sessions can be resumed.
+- Secrets are redacted.
+- Tests have been executed.
+- The README matches the actual implementation.
+- The ZIP archive exists.
+- The SHA-256 checksum has been calculated.
+- No proprietary or leaked code is included.
+- No claim is made without supporting execution evidence.
+
+---
+
+# 28. FINAL RESPONSE FORMAT
+
+When the build is complete, respond with:
+
+## Build Result
+
+- Project name.
+- Version.
+- ZIP filename.
+- Absolute ZIP path.
+- SHA-256 checksum.
+- Python version used.
+- Operating system used for testing.
+- Number of tests passed.
+- Number of tests failed.
+- Any skipped tests.
+
+## Verified Commands
+
+List the exact commands that were executed and their results.
+
+## Implemented Capabilities
+
+List only capabilities that genuinely work.
+
+## Known Limitations
+
+Be completely honest.
+
+## Installation
+
+Provide exact Termux commands.
+
+## Repository Tree
+
+Show the final concise tree.
+
+## Important Files
+
+Explain the most important modules.
+
+## Security Notes
+
+Explain permission boundaries and credential handling.
+
+Do not provide a fake download link.
+
+Do not claim a ZIP exists unless you created it in the current working environment.
+
+If your environment prevents ZIP creation, still create the complete repository and state the exact technical limitation. Do not replace the implementation with a tutorial.
+
+---
+
+# 29. BEGIN EXECUTION
+
+Start now.
+
+First inspect the available environment and current directory.
+
+Then create the complete NEXUS repository, implement it, test it, repair it, document it, package it, and return the verified final result.
+
+Do not pause after planning.
+
+Do not ask for approval between ordinary implementation phases.
+
+Only stop for an actual permission restriction imposed by the execution environment.
+
+Build the strongest honest version possible within the available environment.
