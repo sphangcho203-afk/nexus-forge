@@ -2,6 +2,16 @@
 
 Alpha.34 strengthens NEXUS by connecting mission budgets, specialist teams, provider recovery, skill contracts, permissions, and evidence into one governed fabric.
 
+## R2 lifecycle hotfix
+
+- Expire unanswered mission and tool approvals after 10 minutes instead of waiting indefinitely.
+- Stop tasks after 20 minutes without observable activity or two hours of total runtime.
+- Convert uncaught background-task exceptions into durable `FAILED` mission events.
+- Prevent watchdog failures from being overwritten by a later cancellation event.
+- Remove expired approval blockers from canonical mission state.
+- Expose approval and task watchdog limits through diagnostics.
+- Package the release without Python bytecode or pytest caches.
+
 ## Mission budgets
 
 - Bounded cycles, provider calls, tool calls, workspace writes, shell calls, network calls, tokens, and elapsed time.
@@ -58,7 +68,7 @@ Alpha.34 improves orchestration and control logic. It does not make external mod
 
 ## Automated release evidence
 
-- 181 Python tests passed.
+- 186 Python tests passed, including R2 approval, watchdog, and background-failure regressions.
 - 85 Go tests passed.
 - Go race detector and vet passed.
 - 12/12 deterministic Mission Fabric evaluations passed.

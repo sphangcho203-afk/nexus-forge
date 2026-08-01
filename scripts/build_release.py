@@ -17,8 +17,9 @@ from nexus.component_integrity import COMMAND_SCHEMA
 OUT_DIR = ROOT.parent
 DISPLAY_VERSION = "0.5.0-alpha.34"
 PACKAGE_VERSION = "0.5.0a34"
-ZIP_PATH = OUT_DIR / f"nexus-agent-v{DISPLAY_VERSION}.zip"
-CHECKSUM_PATH = OUT_DIR / f"nexus-agent-v{DISPLAY_VERSION}.zip.sha256"
+RELEASE_REVISION = "r2"
+ZIP_PATH = OUT_DIR / f"nexus-agent-v{DISPLAY_VERSION}-{RELEASE_REVISION}.zip"
+CHECKSUM_PATH = OUT_DIR / f"nexus-agent-v{DISPLAY_VERSION}-{RELEASE_REVISION}.zip.sha256"
 WHEEL_SOURCE = ROOT / "dist" / f"nexus_termux_agent-{PACKAGE_VERSION}-py3-none-any.whl"
 WHEEL_DEST = OUT_DIR / WHEEL_SOURCE.name
 
@@ -92,6 +93,14 @@ def build_archive() -> tuple[int, str]:
             raise SystemExit(f"Release ZIP CRC failure: {bad}")
         if len(archive.namelist()) != len(set(archive.namelist())):
             raise SystemExit("Release ZIP contains duplicate entries")
+        forbidden = [
+            name for name in archive.namelist()
+            if "__pycache__" in Path(name).parts
+            or ".pytest_cache" in Path(name).parts
+            or name.endswith((".pyc", ".pyo"))
+        ]
+        if forbidden:
+            raise SystemExit(f"Release ZIP contains generated cache files: {forbidden[:5]}")
     checksum = hashlib.sha256(ZIP_PATH.read_bytes()).hexdigest()
     return len(entries), checksum
 

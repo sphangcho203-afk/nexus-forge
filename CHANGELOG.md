@@ -3,6 +3,7 @@
 
 ## 0.5.0-alpha.34
 
+- R2 hotfix: added approval expiry, silent-task watchdogs, uncaught-task recovery, terminal-state deduplication, and cache-free packaging.
 - Added governed Mission Fabric with bounded autonomy budgets.
 - Added provider-proposed specialist handoffs with durable ownership and evidence continuity.
 - Enforced specialist capability scopes independently of mission auto-approval.

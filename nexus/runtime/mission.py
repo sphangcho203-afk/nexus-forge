@@ -454,6 +454,12 @@ def reduce_mission(state: MissionState, event: MissionEvent) -> MissionState:
         if accepted:
             state.status = MissionStatus.RUNNING
             state.phase = "ORIENT"
+    elif event_type == "mission.approval.expired":
+        state.mission_approval = {**state.mission_approval, **dict(data), "status": "expired"}
+        state.blockers = [
+            item for item in state.blockers
+            if not (item.get("kind") == "mission_approval" and item.get("approvalId") == data.get("approvalId"))
+        ]
     elif event_type == "mission.approval.skipped":
         state.mission_approval = {**dict(data), "status": "not_required"}
         state.permission_mode = _string(data.get("permissionMode")) or state.permission_mode
@@ -624,6 +630,11 @@ def reduce_mission(state: MissionState, event: MissionEvent) -> MissionState:
         })
     elif event_type == "permission.resolved":
         state.status = MissionStatus.RUNNING
+        state.blockers = [
+            item for item in state.blockers
+            if not (item.get("kind") == "permission" and item.get("approvalId") == data.get("approvalId"))
+        ]
+    elif event_type == "permission.expired":
         state.blockers = [
             item for item in state.blockers
             if not (item.get("kind") == "permission" and item.get("approvalId") == data.get("approvalId"))

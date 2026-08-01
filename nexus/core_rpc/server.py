@@ -67,6 +67,29 @@ from nexus.core_rpc.protocol import (
 AGENTS: tuple[dict[str, object], ...] = tuple(manifest.to_dict() for manifest in agent_roster())
 
 
+class ApprovalTimeoutError(TimeoutError):
+    """Raised when an approval prompt is no longer answered in time."""
+
+
+class TaskStalledError(TimeoutError):
+    """Raised when a background mission stops producing activity."""
+
+
+class BackgroundTaskError(RuntimeError):
+    """Raised when a tracked task escapes its normal failure boundary."""
+
+
+def _env_seconds(name: str, default: float, minimum: float) -> float:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        return default
+    return max(minimum, value)
+
+
 class StdioTransport:
     """Line-delimited JSON transport that never writes logs to stdout."""
 
@@ -116,11 +139,24 @@ class NexusCoreServer:
             timeout_seconds=self.config.bridges.timeout_seconds,
         )
         self.tasks: dict[str, asyncio.Task[None]] = {}
+        self.task_watchdogs: dict[str, asyncio.Task[None]] = {}
+        self.task_context: dict[str, dict[str, str]] = {}
+        self.task_activity: dict[str, float] = {}
+        self.terminal_tasks: set[str] = set()
         self.pending_approvals: dict[str, dict[str, Any]] = {}
         self.pending_mission_approvals: dict[str, dict[str, Any]] = {}
         self.permission_grants = PermissionGrantStore()
         self.provider_tests: dict[str, dict[str, Any]] = {}
         self.skills = SkillRegistry(Path.home() / ".nexus" / "skills")
+        self.approval_timeout_seconds = _env_seconds(
+            "NEXUS_APPROVAL_TIMEOUT_SECONDS", 600.0, 1.0
+        )
+        self.task_stale_seconds = _env_seconds(
+            "NEXUS_TASK_STALE_SECONDS", 1_200.0, 5.0
+        )
+        self.task_max_seconds = _env_seconds(
+            "NEXUS_TASK_MAX_SECONDS", 7_200.0, 30.0
+        )
         self._stopping = False
 
     async def emit(
@@ -132,6 +168,10 @@ class NexusCoreServer:
         data: dict[str, Any] | None = None,
     ) -> None:
         payload = data or {}
+        if task_id:
+            self.task_activity[task_id] = time.monotonic()
+            if event_type in {"task.completed", "task.failed", "task.cancelled", "provider.failed"}:
+                self.terminal_tasks.add(task_id)
         event = self.events.create(
             event_type,
             session_id=session_id,
@@ -668,7 +708,7 @@ class NexusCoreServer:
                 model=model,
             )
         )
-        self._track_task(task_id, task)
+        self._track_task(task_id, task, session_id=session_id, provider=provider, model=model)
         return None
 
     async def _side_question(
@@ -760,7 +800,7 @@ class NexusCoreServer:
         )
         await self.transport.write(response(request_id, {"accepted": True, "taskId": task_id}))
         task = asyncio.create_task(self._run_plan(task_id, session_id, task_text, provider, model))
-        self._track_task(task_id, task)
+        self._track_task(task_id, task, session_id=session_id, provider=provider, model=model)
         return None
 
     async def _agent_submit(self, params: dict[str, Any], request_id: Any) -> None:
@@ -825,7 +865,13 @@ class NexusCoreServer:
             task = asyncio.create_task(
                 self._run_bridge_task(task_id, session_id, task_text, selected_bridge, model)
             )
-            self._track_task(task_id, task)
+            self._track_task(
+                task_id,
+                task,
+                session_id=session_id,
+                provider=selected_bridge,
+                model=model,
+            )
             return None
         profile = analyse_task(task_text, requested_agent=agent, ceiling=max(self.config.agent.max_iterations, 18))
         direct = turn_mode == "auto" and profile.kind in {TaskKind.CHAT, TaskKind.EXPLAIN}
@@ -864,7 +910,7 @@ class NexusCoreServer:
             task = asyncio.create_task(
                 self._run_agent(task_id, session_id, task_text, provider, model, profile.agent, profile)
             )
-        self._track_task(task_id, task)
+        self._track_task(task_id, task, session_id=session_id, provider=provider, model=model)
         return None
 
     def _resolve_provider_model(self, params: dict[str, Any], session_id: str) -> tuple[str, str]:
@@ -880,9 +926,114 @@ class NexusCoreServer:
             model or self.config.routing.default_model,
         )
 
-    def _track_task(self, task_id: str, task: asyncio.Task[None]) -> None:
+    def _track_task(
+        self,
+        task_id: str,
+        task: asyncio.Task[None],
+        *,
+        session_id: str,
+        provider: str,
+        model: str,
+    ) -> None:
         self.tasks[task_id] = task
-        task.add_done_callback(lambda _task, task_id=task_id: self.tasks.pop(task_id, None))
+        self.task_context[task_id] = {
+            "session_id": session_id,
+            "provider": provider,
+            "model": model,
+        }
+        self.task_activity[task_id] = time.monotonic()
+        watchdog = asyncio.create_task(
+            self._watch_task(task_id, task, session_id, provider, model)
+        )
+        self.task_watchdogs[task_id] = watchdog
+        task.add_done_callback(
+            lambda completed, task_id=task_id: self._task_done(task_id, completed)
+        )
+
+    def _task_done(self, task_id: str, task: asyncio.Task[None]) -> None:
+        self.tasks.pop(task_id, None)
+        watchdog = self.task_watchdogs.pop(task_id, None)
+        if watchdog is not None and not watchdog.done():
+            watchdog.cancel()
+        context = self.task_context.pop(task_id, {})
+        self.task_activity.pop(task_id, None)
+        was_terminal = task_id in self.terminal_tasks
+        self.terminal_tasks.discard(task_id)
+        if task.cancelled() or was_terminal:
+            return
+        with suppress(asyncio.CancelledError):
+            error = task.exception()
+            if error is not None:
+                asyncio.create_task(
+                    self._recover_unhandled_task(
+                        task_id,
+                        context.get("session_id", ""),
+                        context.get("provider", "unknown"),
+                        context.get("model", "unknown"),
+                        error,
+                    )
+                )
+
+    async def _recover_unhandled_task(
+        self,
+        task_id: str,
+        session_id: str,
+        provider: str,
+        model: str,
+        error: BaseException,
+    ) -> None:
+        if not session_id:
+            return
+        if isinstance(error, (ApprovalTimeoutError, TaskStalledError)):
+            exc: Exception = error
+        else:
+            exc = BackgroundTaskError(str(error))
+        try:
+            await self._emit_failure(task_id, session_id, provider, model, exc, False)
+        finally:
+            self.terminal_tasks.discard(task_id)
+
+    async def _watch_task(
+        self,
+        task_id: str,
+        task: asyncio.Task[None],
+        session_id: str,
+        provider: str,
+        model: str,
+    ) -> None:
+        started = time.monotonic()
+        poll_seconds = min(5.0, max(0.25, self.task_stale_seconds / 8.0))
+        try:
+            while not task.done():
+                await asyncio.sleep(poll_seconds)
+                now = time.monotonic()
+                inactive_for = now - self.task_activity.get(task_id, started)
+                elapsed = now - started
+                reason = ""
+                if elapsed >= self.task_max_seconds:
+                    reason = f"Task exceeded the {self.task_max_seconds:.0f}-second execution limit."
+                elif inactive_for >= self.task_stale_seconds:
+                    reason = f"Task produced no activity for {self.task_stale_seconds:.0f} seconds."
+                if not reason:
+                    continue
+                error = TaskStalledError(
+                    f"{reason} Nexus stopped it instead of leaving the interface on THINKING forever."
+                )
+                await self.emit(
+                    "task.watchdog.triggered",
+                    session_id=session_id,
+                    task_id=task_id,
+                    data={
+                        "message": str(error),
+                        "inactiveSeconds": round(inactive_for, 1),
+                        "elapsedSeconds": round(elapsed, 1),
+                    },
+                )
+                await self._emit_failure(task_id, session_id, provider, model, error, False)
+                task.cancel()
+                return
+        except asyncio.CancelledError:
+            return
 
     async def _request_mission_approval(
         self,
@@ -939,7 +1090,26 @@ class NexusCoreServer:
             },
         )
         try:
-            decision = await future
+            try:
+                decision = await asyncio.wait_for(
+                    asyncio.shield(future), timeout=self.approval_timeout_seconds
+                )
+            except TimeoutError as exc:
+                if not future.done():
+                    future.cancel()
+                await self.emit(
+                    "mission.approval.expired",
+                    session_id=session_id,
+                    task_id=task_id,
+                    data={
+                        "approvalId": approval_id,
+                        "timeoutSeconds": self.approval_timeout_seconds,
+                        "message": "Mission approval expired before a response was received.",
+                    },
+                )
+                raise ApprovalTimeoutError(
+                    f"Mission approval expired after {self.approval_timeout_seconds:.0f} seconds."
+                ) from exc
         finally:
             self.pending_mission_approvals.pop(approval_id, None)
 
@@ -1301,7 +1471,28 @@ class NexusCoreServer:
                     },
                 )
                 try:
-                    return await future
+                    try:
+                        return await asyncio.wait_for(
+                            asyncio.shield(future), timeout=self.approval_timeout_seconds
+                        )
+                    except TimeoutError as exc:
+                        if not future.done():
+                            future.cancel()
+                        await self.emit(
+                            "permission.expired",
+                            session_id=session_id,
+                            task_id=task_id,
+                            data={
+                                "approvalId": approval_id,
+                                "tool": tool,
+                                "risk": risk,
+                                "timeoutSeconds": self.approval_timeout_seconds,
+                                "message": "Tool approval expired before a response was received.",
+                            },
+                        )
+                        raise ApprovalTimeoutError(
+                            f"Tool approval expired after {self.approval_timeout_seconds:.0f} seconds."
+                        ) from exc
                 finally:
                     self.pending_approvals.pop(approval_id, None)
 
@@ -1378,6 +1569,8 @@ class NexusCoreServer:
             await self._emit_failure(task_id, session_id, provider, model, exc, False)
 
     async def _emit_cancelled(self, task_id: str, session_id: str) -> None:
+        if task_id in self.terminal_tasks:
+            return
         with suppress(Exception):
             session = self.sessions.load(session_id)
             session.status = "cancelled"
@@ -1400,7 +1593,13 @@ class NexusCoreServer:
         event_type = "provider.failed"
         retryable = True
 
-        if isinstance(exc, WorkspaceError):
+        if isinstance(exc, TaskStalledError):
+            category, event_type, retryable = "runtime_stalled", "task.failed", True
+        elif isinstance(exc, ApprovalTimeoutError):
+            category, event_type, retryable = "approval_timeout", "task.failed", True
+        elif isinstance(exc, BackgroundTaskError):
+            category, event_type, retryable = "runtime_internal", "task.failed", True
+        elif isinstance(exc, WorkspaceError):
             category, event_type, retryable = "workspace", "task.failed", False
         elif isinstance(exc, SessionError):
             category, event_type, retryable = "session", "task.failed", False
@@ -2066,6 +2265,9 @@ class NexusCoreServer:
             "providerConnected": registry.connected(self.config.routing.default_provider),
             "permissionMode": self.config.agent.permission_mode,
             "savedCredentials": self.credentials.providers(),
+            "approvalTimeoutSeconds": self.approval_timeout_seconds,
+            "taskStaleSeconds": self.task_stale_seconds,
+            "taskMaxSeconds": self.task_max_seconds,
         }
 
     async def _health_check(self, _params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
@@ -2095,6 +2297,10 @@ class NexusCoreServer:
             future = pending.get("future")
             if future is not None and not future.done():
                 future.set_result(False)
+        for pending in list(self.pending_mission_approvals.values()):
+            future = pending.get("future")
+            if future is not None and not future.done():
+                future.set_result("deny")
         tasks = list(self.tasks.values())
         for task in tasks:
             task.cancel()
