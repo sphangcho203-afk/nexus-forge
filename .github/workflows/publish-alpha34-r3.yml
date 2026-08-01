@@ -176,3 +176,5 @@ jobs:
               --notes-file RELEASE_NOTES.md \
               --latest=false
           fi
+
+# Publication retry after patch transport repair.
