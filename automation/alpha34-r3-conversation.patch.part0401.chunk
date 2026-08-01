@@ -1,0 +1,88 @@
+nce_alpha33_test.go
+@@ -134,9 +134,12 @@ func TestAlpha33RecoveryAndCompletionPreserveEmotionalContinuity(t *testing.T) {
+ 	complete.MissionEvidence = 7
+ 	complete.Messages = []Message{{Role: "NEXUS", Status: "VERIFIED", Text: "Mission complete.", Time: time.Now()}}
+ 	completeOutput := stripANSI(Render(complete, 72, 78, 0))
+-	for _, expected := range []string{"NEXI // VERIFIED COMPLETE", "MISSION COMPLETE // EVIDENCE BACKED", "/evidence", "/new"} {
++	for _, expected := range []string{"VERIFIED RESULT", "MISSION COMPLETE // EVIDENCE BACKED", "/evidence", "/new"} {
+ 		if !strings.Contains(completeOutput, expected) {
+ 			t.Fatalf("completion surface missing %q:\n%s", expected, completeOutput)
+ 		}
+ 	}
++	if strings.Contains(completeOutput, "NEXI // VERIFIED COMPLETE") || strings.Contains(completeOutput, "◕ ᴗ ◕") {
++		t.Fatalf("completion surface still renders the retired conversation face:\n%s", completeOutput)
++	}
+ }
+diff --git a/ui-go/internal/ui/model.go b/ui-go/internal/ui/model.go
+index 1b2c8c8a7aa811f0926382b9d5329fcdde9bdda8..b0e6f3f66374712ebcab9998e3bb219a2ab78db8 100644
+--- a/ui-go/internal/ui/model.go
++++ b/ui-go/internal/ui/model.go
+@@ -284,6 +284,7 @@ type Model struct {
+ 	TaskID              string
+ 	MissionID           string
+ 	MissionStatus       string
++	MissionMode         string
+ 	MissionProgress     int
+ 	MissionFocusID      string
+ 	MissionFocus        string
+@@ -754,6 +755,9 @@ func (m *Model) ApplyEvent(event protocol.Event) {
+ 	switch event.Type {
+ 	case "mission.state":
+ 		m.MissionID = stringValue(data["missionId"])
++		if mode := stringValue(data["mode"]); mode != "" {
++			m.MissionMode = mode
++		}
+ 		if taskID := stringValue(data["taskId"]); taskID != "" {
+ 			m.TaskID = taskID
+ 		}
+@@ -823,6 +827,10 @@ func (m *Model) ApplyEvent(event protocol.Event) {
+ 		if phase, ok := data["phase"].(string); ok {
+ 			m.SetPhase(phase)
+ 		}
++	case "conversation.started":
++		m.MissionMode = "conversation"
++		m.TaskID = event.TaskID
++		m.AddActivity("SIGNAL", "Conversation link", "ACTIVE", "Tools disabled · workspace sealed", event.TaskID)
+ 	case "bridge.selected":
+ 		if bridge, ok := data["bridge"].(string); ok && bridge != "" {
+ 			m.Bridge = bridge
+@@ -867,6 +875,9 @@ func (m *Model) ApplyEvent(event protocol.Event) {
+ 	case "task.classified":
+ 		agent := stringValue(data["agent"])
+ 		route := stringValue(data["route"])
++		if route == "direct" || route == "conversation" {
++			m.MissionMode = route
++		}
+ 		if index := m.assistantIndex(event.TaskID); index >= 0 {
+ 			if route == "direct" {
+ 				m.Messages[index].Agent = ""
+@@ -1070,6 +1081,18 @@ func (m *Model) ApplyEvent(event protocol.Event) {
+ 		m.AddActivity("TOOL", stringValue(data["name"]), status, truncatePlain(stringValue(data["output"]), 100), event.TaskID)
+ 	case "report.ready":
+ 		m.AddActivity("REPORT", "Final evidence", "READY", "Completion report prepared", event.TaskID)
++	case "conversation.completed":
++		m.MissionMode = "conversation"
++		if index := m.assistantIndex(event.TaskID); index >= 0 {
++			content := stringValue(data["content"])
++			m.Messages[index].TaskID = event.TaskID
++			m.Messages[index].Status = "COMPLETE"
++			m.Messages[index].Completed = localNow()
++			if content != "" {
++				m.Messages[index].Text = content
++			}
++		}
++		m.AddActivity("SIGNAL", "Conversation link", "DONE", "0 tools · workspace untouched", event.TaskID)
+ 	case "agent.completed":
+ 		if index := m.assistantIndex(event.TaskID); index >= 0 {
+ 			content, _ := data["content"].(string)
+diff --git a/ui-go/internal/ui/render.go b/ui-go/internal/ui/render.go
+index 681d94e6080e71d69733677574b8e6d0f8fad6e1..30bfc270599397f3c86eaef2b9611291bdc2620d 100644
+--- a/ui-go/internal/ui/render.go
++++ b/ui-go/internal/ui/render.go
+@@ -207,6 +207,113 @@ func renderTiny(m *Model, width, height, frame int, p palette) string {
+ 	return out.String()
+ }
+ 
++func isConversationSurface(m *Model) bool {
++	mode := strings.ToLower(strings.TrimSpace(m.MissionMode))
++	return mode == "direct" || m

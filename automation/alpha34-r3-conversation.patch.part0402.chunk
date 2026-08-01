@@ -1,0 +1,122 @@
+ode == "conversation" || mode == "chat"
++}
++
++func conversationHeaderLines(m *Model, width, frame int, p palette) []string {
++	state := "LINK READY"
++	glyph := "✓"
++	style := p.success
++	if m.Busy {
++		state = strings.ToUpper(defaultText(m.Phase, "THINKING"))
++		glyph = spinnerGlyph(m, frame)
++		style = p.warning
++	} else if m.LastFailure != nil {
++		state = "LINK FAILED"
++		glyph = "×"
++		style = p.failure
++	}
++	return []string{
++		joinSides(
++			p.brand+bold+"◇ NEXUS FORGE // CONVERSATION LINK"+reset,
++			style+bold+glyph+" "+state+reset+p.ghost+"  "+localNow().Format("15:04:05")+reset,
++			width,
++			p,
++		),
++		joinSides(
++			p.secondary+"ENGINE "+reset+p.info+truncate(m.ActiveRoute(), max(10, width/2-8))+reset,
++			p.secondary+"MODE "+reset+p.success+"TOOLS LOCKED"+reset,
++			width,
++			p,
++		),
++		truncateANSI(p.ghost+"workspace sealed · dialogue context only · no repository ceremony"+reset, width, p),
++		"",
++	}
++}
++
++func conversationStageIndex(phase string) int {
++	upper := strings.ToUpper(strings.TrimSpace(phase))
++	switch {
++	case strings.Contains(upper, "STREAM"):
++		return 4
++	case strings.Contains(upper, "THINK"):
++		return 3
++	case strings.Contains(upper, "SYNCH"):
++		return 2
++	case strings.Contains(upper, "ANALY"):
++		return 1
++	case strings.Contains(upper, "DONE"):
++		return 5
++	default:
++		return 0
++	}
++}
++
++func conversationCognitionLines(m *Model, width, frame int, p palette) []string {
++	stages := []struct {
++		name   string
++		detail string
++	}{
++		{"INTAKE", "capturing intent and tone"},
++		{"ANALYZE", "separating the real question from noise"},
++		{"SYNCHRONIZE", "aligning thread context with the selected engine"},
++		{"THINK", "forming the answer without exposing private reasoning"},
++		{"TRANSMIT", "streaming the useful response"},
++	}
++	active := conversationStageIndex(m.Phase)
++	lines := []string{
++		joinSides(
++			p.brand+bold+"COGNITIVE SIGNAL // LIVE"+reset,
++			p.info+stagePulse(frame)+reset+p.ghost+"  "+busyDurationLabel(m)+reset,
++			width,
++			p,
++		),
++	}
++	for index, stage := range stages {
++		glyph := "·"
++		style := p.ghost
++		connector := "├"
++		if index == len(stages)-1 {
++			connector = "╰"
++		}
++		if active >= len(stages) || index < active {
++			glyph, style = "✓", p.success
++		} else if index == active {
++			glyph, style = spinnerGlyph(m, frame), p.warning+bold
++		}
++		label := fmt.Sprintf("%02d %-11s", index+1, stage.name)
++		lines = append(lines, truncateANSI(
++			p.ghost+connector+" "+reset+style+glyph+reset+" "+p.primary+bold+label+reset+p.ghost+"  "+reset+p.secondary+stage.detail+reset,
++			width,
++			p,
++		))
++	}
++	lines = append(lines,
++		truncateANSI(p.info+"SIGNAL "+reset+p.brand+"◢━━◈━━◣"+reset+p.ghost+"  route "+reset+p.primary+truncate(m.ActiveRoute(), max(10, width/3))+reset, width, p),
++		truncateANSI(p.success+"✓ TOOL CHANNEL CLOSED"+reset+p.ghost+"  ·  "+reset+p.success+"✓ WORKSPACE UNTOUCHED"+reset, width, p),
++	)
++	return lines
++}
++
++func conversationCompletionLines(m *Model, width int, p palette) []string {
++	return []string{
++		joinSides(p.success+bold+"✓ RESPONSE COMPLETE"+reset, p.ghost+"conversation only"+reset, width, p),
++		truncateANSI(p.secondary+"0 tools  ·  0 workspace actions  ·  reply stored in this thread"+reset, width, p),
++	}
++}
++
+ func renderMobile(m *Model, width, height, frame int, p palette) string {
+ 	sizeClass := classifyTerminal(width, height)
+ 	state, glyph, stateStyle := missionStateVisual(m, p)
+@@ -262,6 +369,10 @@ func renderMobile(m *Model, width, height, frame int, p palette) string {
+ 			"",
+ 		}
+ 	}
++	conversationMode := isConversationSurface(m)
++	if conversationMode {
++		header = conversationHeaderLines(m, width, frame, p)
++	}
+ 
+ 	notices := renderNotice(m, width, p)
+ 	panel := mobilePanelLines(m, width, height, frame, p)
+@@ -303,7 +414,11 @@ func renderMobile(m *Model, width, height, frame int, p palette) string {
+ 		body = append(body, p.ghost+"CONTROL SURFACE // READY · "+project+reset, "")
+ 	
