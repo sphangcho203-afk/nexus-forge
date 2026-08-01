@@ -1,0 +1,178 @@
+name: Publish NEXUS Alpha.34 R3
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - automation/alpha34-r3-conversation.patch.part*
+      - .github/workflows/publish-alpha34-r3.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-alpha34-r3
+  cancel-in-progress: false
+
+jobs:
+  verify-build-publish:
+    if: github.repository == 'sphangcho203-afk/nexus-forge'
+    runs-on: ubuntu-latest
+    env:
+      TAG: v0.5.0-alpha.34-r3
+      ZIP_PATH: ../nexus-agent-v0.5.0-alpha.34-r3.zip
+      CHECKSUM_PATH: ../nexus-agent-v0.5.0-alpha.34-r3.zip.sha256
+      WHEEL_PATH: ../nexus_termux_agent-0.5.0a34-py3-none-any.whl
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply reviewed R3 conversation redesign
+        run: |
+          cat automation/alpha34-r3-conversation.patch.part* > /tmp/alpha34-r3-conversation.patch
+          git apply --check /tmp/alpha34-r3-conversation.patch
+          git apply /tmp/alpha34-r3-conversation.patch
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: ui-go/go.mod
+          cache-dependency-path: ui-go/go.sum
+
+      - name: Install verification dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e '.[dev]'
+
+      - name: Verify Python runtime
+        run: |
+          python -m compileall -q nexus tests scripts
+          python -m pytest -q
+          python -m nexus evaluate --json
+
+      - name: Verify native interface
+        working-directory: ui-go
+        run: |
+          go test ./...
+          go vet ./...
+          go test -race ./...
+
+      - name: Build native binaries
+        working-directory: ui-go
+        run: |
+          set -euo pipefail
+          build_ui() {
+            local goos="$1" goarch="$2" out="$3"
+            CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
+              go build -trimpath -ldflags='-s -w' -o "../bin/$out" ./cmd/nexus-ui
+          }
+          build_ui android arm64 nexus-ui-android-arm64
+          build_ui linux amd64 nexus-ui-linux-amd64
+          build_ui linux arm64 nexus-ui-linux-arm64
+          build_ui darwin amd64 nexus-ui-darwin-amd64
+          build_ui darwin arm64 nexus-ui-darwin-arm64
+          build_ui windows amd64 nexus-ui-windows-amd64.exe
+          build_ui windows arm64 nexus-ui-windows-arm64.exe
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+            go build -trimpath -ldflags='-s -w' -o ../bin/nexus-render-linux-amd64 ./cmd/nexus-render
+
+      - name: Build wheel
+        run: |
+          rm -rf dist build
+          python -m pip wheel . --no-deps --no-build-isolation -w dist
+          cp dist/nexus_termux_agent-0.5.0a34-py3-none-any.whl \
+            wheels/nexus_termux_agent-0.5.0a34-py3-none-any.whl
+
+      - name: Regenerate executable conversation captures
+        run: |
+          mkdir -p docs/assets/actual/alpha34-r3
+          ./bin/nexus-render-linux-amd64 \
+            --state conversation --width 72 --height 78 \
+            --time 2026-08-01T21:20:00+05:30 \
+            > docs/assets/actual/alpha34-r3/conversation-live.ansi
+          ./bin/nexus-render-linux-amd64 \
+            --state conversation-complete --width 72 --height 78 \
+            --time 2026-08-01T21:20:00+05:30 \
+            > docs/assets/actual/alpha34-r3/conversation-complete.ansi
+          python scripts/render_ansi.py \
+            docs/assets/actual/alpha34-r3/conversation-live.ansi \
+            docs/assets/actual/alpha34-r3/nexus-alpha34-r3-conversation-live.png \
+            --columns 72 --rows 78 --width 853 --height 1844 --font-size 20
+          python scripts/render_ansi.py \
+            docs/assets/actual/alpha34-r3/conversation-complete.ansi \
+            docs/assets/actual/alpha34-r3/nexus-alpha34-r3-conversation-complete.png \
+            --columns 72 --rows 78 --width 853 --height 1844 --font-size 20
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, json
+          root = Path('.')
+          asset = root / 'docs/assets/actual/alpha34-r3'
+          names = [
+              'conversation-live.ansi',
+              'nexus-alpha34-r3-conversation-live.png',
+              'conversation-complete.ansi',
+              'nexus-alpha34-r3-conversation-complete.png',
+          ]
+          manifest = {
+              'release': '0.5.0-alpha.34-r3',
+              'renderer': 'ui-go/internal/ui',
+              'rendererBinarySha256': hashlib.sha256((root / 'bin/nexus-render-linux-amd64').read_bytes()).hexdigest(),
+              'terminal': {'columns': 72, 'rows': 78, 'rasterWidth': 853, 'rasterHeight': 1844},
+              'fixtures': ['conversation', 'conversation-complete'],
+              'files': [
+                  {'path': name, 'sha256': hashlib.sha256((asset / name).read_bytes()).hexdigest(), 'bytes': (asset / name).stat().st_size}
+                  for name in names
+              ],
+              'contract': 'These images are deterministic captures from the renderer bundled with this release; no generative image was used for the executable UI.',
+          }
+          (asset / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+          PY
+
+      - name: Build and verify exact release archive
+        run: |
+          python scripts/build_release.py
+          python scripts/verify_release.py --zip "$ZIP_PATH"
+          ./scripts/smoke_test.sh
+
+      - name: Commit verified R3 source and release artifacts
+        run: |
+          git config user.name 'NEXUS Release Bot'
+          git config user.email 'actions@users.noreply.github.com'
+          git rm -f automation/alpha34-r3-conversation.patch.part*
+          git add \
+            BUILD_REPORT.md CHANGELOG.md README.md RELEASE_NOTES.md \
+            nexus/bridges/manager.py nexus/core_rpc/server.py nexus/runtime/brain.py \
+            scripts/build_release.py \
+            tests/test_conversation_bridge_alpha34_r3.py \
+            ui-go/cmd/nexus-render/main.go \
+            ui-go/internal/ui/conversation_surface_alpha34_r3_test.go \
+            ui-go/internal/ui/experience_alpha33_test.go \
+            ui-go/internal/ui/model.go ui-go/internal/ui/render.go \
+            bin wheels docs/assets/actual/alpha34-r3
+          git commit -m 'Release Alpha.34 R3 conversation redesign'
+          git push origin HEAD:main
+
+      - name: Publish GitHub release
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              "$ZIP_PATH" "$CHECKSUM_PATH" "$WHEEL_PATH" --clobber
+          else
+            gh release create "$TAG" \
+              "$ZIP_PATH" "$CHECKSUM_PATH" "$WHEEL_PATH" \
+              --target "$(git rev-parse HEAD)" \
+              --title 'NEXUS FORGE 0.5.0-alpha.34 R3' \
+              --notes-file RELEASE_NOTES.md \
+              --latest=false
+          fi

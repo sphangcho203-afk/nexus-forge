@@ -1,0 +1,57 @@
+diff --git a/BUILD_REPORT.md b/BUILD_REPORT.md
+index b86fc8e46f3dd47811f0fa6d40e90468ca358658..06a793d4d8563c4624ac97e6fd3d9a1561947327 100644
+--- a/BUILD_REPORT.md
++++ b/BUILD_REPORT.md
+@@ -41,14 +41,14 @@ The final build report is completed only after the exact archive passes:
+ - credential scan;
+ - physical Termux interaction pass before publication.
+ 
+-The authoritative screenshots under `docs/assets/actual/alpha34/` are generated from `ui-go/internal/ui` using the bundled release renderer. Promotional NEXI artwork remains explicitly labelled as brand art.
++The authoritative base screenshots under `docs/assets/actual/alpha34/` and R3 conversation screenshots under `docs/assets/actual/alpha34-r3/` are generated from `ui-go/internal/ui` using the bundled release renderer. Promotional NEXI artwork remains explicitly labelled as brand art and is excluded from normal conversation output.
+ 
+ ## Final automated results
+ 
+ | Gate | Result |
+ |---|---:|
+-| Python tests | 181 passed |
+-| Go tests | 85 passed |
++| Python tests | 189 passed |
++| Go tests | 87 passed |
+ | Go race detector | passed |
+ | Go vet | passed |
+ | Python compilation | passed |
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d8562c4379254f71e103d1e2af9517837f48d5e6..ad4db386d6d0f2f93e0790b802e9a1be047629d8 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -3,6 +3,7 @@
+ 
+ ## 0.5.0-alpha.34
+ 
++- R3 redesign: separated ordinary conversation from engineering missions, added a five-stage live cognition surface, isolated coding-CLI chat from repositories, removed NEXI character art from normal replies, and added deterministic conversation captures.
+ - R2 hotfix: added approval expiry, silent-task watchdogs, uncaught-task recovery, terminal-state deduplication, and cache-free packaging.
+ - Added governed Mission Fabric with bounded autonomy budgets.
+ - Added provider-proposed specialist handoffs with durable ownership and evidence continuity.
+diff --git a/README.md b/README.md
+index 820b3c484c21ebc083f27c0c7670739eb9ec3cfe..8e639caa61846e68117e96643b53815c463e3b79 100644
+--- a/README.md
++++ b/README.md
+@@ -83,7 +83,20 @@ REQUEST
+ 
+ ## The interface you actually receive
+ 
+-These captures are generated from **`ui-go/internal/ui`**, the same renderer included in Alpha.34. The manifest at [`docs/assets/actual/alpha34/manifest.json`](docs/assets/actual/alpha34/manifest.json) records the release, fixture, terminal dimensions, renderer hash, and SHA-256 for every image.
++These captures are generated from **`ui-go/internal/ui`**, the same renderer bundled with the release. The Alpha.34 base captures remain under [`docs/assets/actual/alpha34/`](docs/assets/actual/alpha34/); the R3 conversation redesign and its hashes are recorded in [`docs/assets/actual/alpha34-r3/manifest.json`](docs/assets/actual/alpha34-r3/manifest.json).
++
++### Conversation Link, not a fake engineering mission
++
++Ordinary dialogue now has its own runtime and visual contract. A greeting or explanation uses a tool-locked conversation route, an isolated non-repository working directory, and a live multi-stage signal instead of launching repository inspection. Engineering prompts still enter Mission Fabric with tools, approvals, evidence, and verification.
++
++<table>
++<tr>
++<td width="50%" valign="top"><strong>Conversation cognition</strong><br>Intake, analysis, synchronization, thinking, and transmission are visible without exposing private reasoning or touching the workspace.<br><img src="docs/assets/actual/alpha34-r3/nexus-alpha34-r3-conversation-live.png" alt="Actual NEXUS Alpha.34 R3 live conversation surface"></td>
++<td width="50%" valign="top"><strong>Clean conversation completion</strong><br>A direct response ends compactly with zero-tool and zero-workspace confirmation. NEXI character art is not inserted into normal dialogue.<br><img src="docs/assets/actual/alpha34-r3/nexus-alpha34-r3-conversation-complete.png" alt="Actual NEXUS Alpha.34 R3 completed conversation surface"></td>
++</tr>
++</table>
++
++### En
