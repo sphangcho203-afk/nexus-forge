@@ -1,0 +1,81 @@
+                       await self.emit(
++                            "permission.expired",
++                            session_id=session_id,
++                            task_id=task_id,
++                            data={
++                                "approvalId": approval_id,
++                                "tool": tool,
++                                "risk": risk,
++                                "timeoutSeconds": self.approval_timeout_seconds,
++                                "message": "Tool approval expired before a response was received.",
++                            },
++                        )
++                        raise ApprovalTimeoutError(
++                            f"Tool approval expired after {self.approval_timeout_seconds:.0f} seconds."
++                        ) from exc
+                 finally:
+                     self.pending_approvals.pop(approval_id, None)
+ 
+@@ -1378,6 +1569,8 @@ class NexusCoreServer:
+             await self._emit_failure(task_id, session_id, provider, model, exc, False)
+ 
+     async def _emit_cancelled(self, task_id: str, session_id: str) -> None:
++        if task_id in self.terminal_tasks:
++            return
+         with suppress(Exception):
+             session = self.sessions.load(session_id)
+             session.status = "cancelled"
+@@ -1400,7 +1593,13 @@ class NexusCoreServer:
+         event_type = "provider.failed"
+         retryable = True
+ 
+-        if isinstance(exc, WorkspaceError):
++        if isinstance(exc, TaskStalledError):
++            category, event_type, retryable = "runtime_stalled", "task.failed", True
++        elif isinstance(exc, ApprovalTimeoutError):
++            category, event_type, retryable = "approval_timeout", "task.failed", True
++        elif isinstance(exc, BackgroundTaskError):
++            category, event_type, retryable = "runtime_internal", "task.failed", True
++        elif isinstance(exc, WorkspaceError):
+             category, event_type, retryable = "workspace", "task.failed", False
+         elif isinstance(exc, SessionError):
+             category, event_type, retryable = "session", "task.failed", False
+@@ -2066,6 +2265,9 @@ class NexusCoreServer:
+             "providerConnected": registry.connected(self.config.routing.default_provider),
+             "permissionMode": self.config.agent.permission_mode,
+             "savedCredentials": self.credentials.providers(),
++            "approvalTimeoutSeconds": self.approval_timeout_seconds,
++            "taskStaleSeconds": self.task_stale_seconds,
++            "taskMaxSeconds": self.task_max_seconds,
+         }
+ 
+     async def _health_check(self, _params: dict[str, Any], _request_id: Any) -> dict[str, Any]:
+@@ -2095,6 +2297,10 @@ class NexusCoreServer:
+             future = pending.get("future")
+             if future is not None and not future.done():
+                 future.set_result(False)
++        for pending in list(self.pending_mission_approvals.values()):
++            future = pending.get("future")
++            if future is not None and not future.done():
++                future.set_result("deny")
+         tasks = list(self.tasks.values())
+         for task in tasks:
+             task.cancel()
+diff --git a/nexus/runtime/mission.py b/nexus/runtime/mission.py
+index ef66c58..c961363 100644
+--- a/nexus/runtime/mission.py
++++ b/nexus/runtime/mission.py
+@@ -454,6 +454,12 @@ def reduce_mission(state: MissionState, event: MissionEvent) -> MissionState:
+         if accepted:
+             state.status = MissionStatus.RUNNING
+             state.phase = "ORIENT"
++    elif event_type == "mission.approval.expired":
++        state.mission_approval = {**state.mission_approval, **dict(data), "status": "expired"}
++        state.blockers = [
++            item for item in state.blockers
++            if not (item.get("kind") == "mission_approval" and item.get("approvalId") == data.get("approvalId"))
++        ]
+     elif event_type == "mission.approval.skipped":
+         state.mission_approval = {**dict(data), "status": "not_required"}
+         state.permission_mode = _string(data.get("permissionMode")) or state.permission_mode
+@@ -628,6 +634,11 @@ def reduce_mission(state: MissionState, event:

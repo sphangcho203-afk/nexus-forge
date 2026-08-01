@@ -1,0 +1,104 @@
+ MissionEvent) -> MissionState:
+             item for item in state.blockers
+             if not (item.get("kind") == "permission" and item.get("approvalId") == data.get("approvalId"))
+         ]
++    elif event_type == "permission.expired":
++        state.blockers = [
++            item for item in state.blockers
++            if not (item.get("kind") == "permission" and item.get("approvalId") == data.get("approvalId"))
++        ]
+     elif event_type == "verification.completed":
+         raw_evidence = data.get("evidence")
+         if isinstance(raw_evidence, list):
+diff --git a/scripts/build_release.py b/scripts/build_release.py
+index f0ffaca..cc3907e 100644
+--- a/scripts/build_release.py
++++ b/scripts/build_release.py
+@@ -17,8 +17,9 @@ from nexus.component_integrity import COMMAND_SCHEMA
+ OUT_DIR = ROOT.parent
+ DISPLAY_VERSION = "0.5.0-alpha.34"
+ PACKAGE_VERSION = "0.5.0a34"
+-ZIP_PATH = OUT_DIR / f"nexus-agent-v{DISPLAY_VERSION}.zip"
+-CHECKSUM_PATH = OUT_DIR / f"nexus-agent-v{DISPLAY_VERSION}.zip.sha256"
++RELEASE_REVISION = "r2"
++ZIP_PATH = OUT_DIR / f"nexus-agent-v{DISPLAY_VERSION}-{RELEASE_REVISION}.zip"
++CHECKSUM_PATH = OUT_DIR / f"nexus-agent-v{DISPLAY_VERSION}-{RELEASE_REVISION}.zip.sha256"
+ WHEEL_SOURCE = ROOT / "dist" / f"nexus_termux_agent-{PACKAGE_VERSION}-py3-none-any.whl"
+ WHEEL_DEST = OUT_DIR / WHEEL_SOURCE.name
+ 
+@@ -92,6 +93,14 @@ def build_archive() -> tuple[int, str]:
+             raise SystemExit(f"Release ZIP CRC failure: {bad}")
+         if len(archive.namelist()) != len(set(archive.namelist())):
+             raise SystemExit("Release ZIP contains duplicate entries")
++        forbidden = [
++            name for name in archive.namelist()
++            if "__pycache__" in Path(name).parts
++            or ".pytest_cache" in Path(name).parts
++            or name.endswith((".pyc", ".pyo"))
++        ]
++        if forbidden:
++            raise SystemExit(f"Release ZIP contains generated cache files: {forbidden[:5]}")
+     checksum = hashlib.sha256(ZIP_PATH.read_bytes()).hexdigest()
+     return len(entries), checksum
+ 
+diff --git a/tests/test_task_lifecycle_alpha34_r2.py b/tests/test_task_lifecycle_alpha34_r2.py
+new file mode 100644
+index 0000000..a4e28f6
+--- /dev/null
++++ b/tests/test_task_lifecycle_alpha34_r2.py
+@@ -0,0 +1,163 @@
++from __future__ import annotations
++
++import asyncio
++from pathlib import Path
++
++import pytest
++
++from nexus.core_rpc.server import ApprovalTimeoutError, NexusCoreServer
++from nexus.permissions.mission_approval import assess_mission
++from nexus.runtime.intelligence import analyse_task
++from nexus.runtime.mission import MissionStatus, MissionStore
++
++
++class CaptureTransport:
++    def __init__(self) -> None:
++        self.payloads: list[dict] = []
++
++    async def write(self, payload: dict) -> None:
++        self.payloads.append(payload)
++
++    def event_types(self) -> list[str]:
++        return [
++            payload["params"]["type"]
++            for payload in self.payloads
++            if payload.get("method") == "event"
++        ]
++
++
++async def wait_until(predicate, timeout: float = 2.0) -> None:
++    deadline = asyncio.get_running_loop().time() + timeout
++    while not predicate():
++        if asyncio.get_running_loop().time() >= deadline:
++            raise AssertionError("condition did not become true before timeout")
++        await asyncio.sleep(0.01)
++
++
++@pytest.mark.asyncio
++async def test_mission_approval_expires_instead_of_waiting_forever(tmp_path: Path) -> None:
++    transport = CaptureTransport()
++    server = NexusCoreServer(tmp_path, transport=transport)
++    server.approval_timeout_seconds = 0.01
++    task = (
++        "Rebuild the entire repository, update every provider, run the full test matrix, "
++        "and package a release."
++    )
++    assessment = assess_mission(task, analyse_task(task, ceiling=20))
++    assert assessment.requires_approval is True
++
++    with pytest.raises(ApprovalTimeoutError, match="Mission approval expired"):
++        await server._request_mission_approval(
++            task_id="task-expiring-approval",
++            session_id="session-expiring-approval",
++            provider="mock",
++            model="nexus-mock",
++            a

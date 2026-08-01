@@ -1,0 +1,100 @@
+   ) -> None:
+         payload = data or {}
++        if task_id:
++            self.task_activity[task_id] = time.monotonic()
++            if event_type in {"task.completed", "task.failed", "task.cancelled", "provider.failed"}:
++                self.terminal_tasks.add(task_id)
+         event = self.events.create(
+             event_type,
+             session_id=session_id,
+@@ -668,7 +708,7 @@ class NexusCoreServer:
+                 model=model,
+             )
+         )
+-        self._track_task(task_id, task)
++        self._track_task(task_id, task, session_id=session_id, provider=provider, model=model)
+         return None
+ 
+     async def _side_question(
+@@ -760,7 +800,7 @@ class NexusCoreServer:
+         )
+         await self.transport.write(response(request_id, {"accepted": True, "taskId": task_id}))
+         task = asyncio.create_task(self._run_plan(task_id, session_id, task_text, provider, model))
+-        self._track_task(task_id, task)
++        self._track_task(task_id, task, session_id=session_id, provider=provider, model=model)
+         return None
+ 
+     async def _agent_submit(self, params: dict[str, Any], request_id: Any) -> None:
+@@ -825,7 +865,13 @@ class NexusCoreServer:
+             task = asyncio.create_task(
+                 self._run_bridge_task(task_id, session_id, task_text, selected_bridge, model)
+             )
+-            self._track_task(task_id, task)
++            self._track_task(
++                task_id,
++                task,
++                session_id=session_id,
++                provider=selected_bridge,
++                model=model,
++            )
+             return None
+         profile = analyse_task(task_text, requested_agent=agent, ceiling=max(self.config.agent.max_iterations, 18))
+         direct = turn_mode == "auto" and profile.kind in {TaskKind.CHAT, TaskKind.EXPLAIN}
+@@ -864,7 +910,7 @@ class NexusCoreServer:
+             task = asyncio.create_task(
+                 self._run_agent(task_id, session_id, task_text, provider, model, profile.agent, profile)
+             )
+-        self._track_task(task_id, task)
++        self._track_task(task_id, task, session_id=session_id, provider=provider, model=model)
+         return None
+ 
+     def _resolve_provider_model(self, params: dict[str, Any], session_id: str) -> tuple[str, str]:
+@@ -880,9 +926,114 @@ class NexusCoreServer:
+             model or self.config.routing.default_model,
+         )
+ 
+-    def _track_task(self, task_id: str, task: asyncio.Task[None]) -> None:
++    def _track_task(
++        self,
++        task_id: str,
++        task: asyncio.Task[None],
++        *,
++        session_id: str,
++        provider: str,
++        model: str,
++    ) -> None:
+         self.tasks[task_id] = task
+-        task.add_done_callback(lambda _task, task_id=task_id: self.tasks.pop(task_id, None))
++        self.task_context[task_id] = {
++            "session_id": session_id,
++            "provider": provider,
++            "model": model,
++        }
++        self.task_activity[task_id] = time.monotonic()
++        watchdog = asyncio.create_task(
++            self._watch_task(task_id, task, session_id, provider, model)
++        )
++        self.task_watchdogs[task_id] = watchdog
++        task.add_done_callback(
++            lambda completed, task_id=task_id: self._task_done(task_id, completed)
++        )
++
++    def _task_done(self, task_id: str, task: asyncio.Task[None]) -> None:
++        self.tasks.pop(task_id, None)
++        watchdog = self.task_watchdogs.pop(task_id, None)
++        if watchdog is not None and not watchdog.done():
++            watchdog.cancel()
++        context = self.task_context.pop(task_id, {})
++        self.task_activity.pop(task_id, None)
++        was_terminal = task_id in self.terminal_tasks
++        self.terminal_tasks.discard(task_id)
++        if task.cancelled() or was_terminal:
++            return
++        with suppress(asyncio.CancelledError):
++            error = task.exception()
++            if error is not None:
++                asyncio.create_task(
++                    self._recover_unhandled_task(
++                        task_id,
++                        context.get("session_id", ""),
++                        contex

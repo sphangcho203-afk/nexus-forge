@@ -1,0 +1,110 @@
+t.get("provider", "unknown"),
++                        context.get("model", "unknown"),
++                        error,
++                    )
++                )
++
++    async def _recover_unhandled_task(
++        self,
++        task_id: str,
++        session_id: str,
++        provider: str,
++        model: str,
++        error: BaseException,
++    ) -> None:
++        if not session_id:
++            return
++        if isinstance(error, (ApprovalTimeoutError, TaskStalledError)):
++            exc: Exception = error
++        else:
++            exc = BackgroundTaskError(str(error))
++        try:
++            await self._emit_failure(task_id, session_id, provider, model, exc, False)
++        finally:
++            self.terminal_tasks.discard(task_id)
++
++    async def _watch_task(
++        self,
++        task_id: str,
++        task: asyncio.Task[None],
++        session_id: str,
++        provider: str,
++        model: str,
++    ) -> None:
++        started = time.monotonic()
++        poll_seconds = min(5.0, max(0.25, self.task_stale_seconds / 8.0))
++        try:
++            while not task.done():
++                await asyncio.sleep(poll_seconds)
++                now = time.monotonic()
++                inactive_for = now - self.task_activity.get(task_id, started)
++                elapsed = now - started
++                reason = ""
++                if elapsed >= self.task_max_seconds:
++                    reason = f"Task exceeded the {self.task_max_seconds:.0f}-second execution limit."
++                elif inactive_for >= self.task_stale_seconds:
++                    reason = f"Task produced no activity for {self.task_stale_seconds:.0f} seconds."
++                if not reason:
++                    continue
++                error = TaskStalledError(
++                    f"{reason} Nexus stopped it instead of leaving the interface on THINKING forever."
++                )
++                await self.emit(
++                    "task.watchdog.triggered",
++                    session_id=session_id,
++                    task_id=task_id,
++                    data={
++                        "message": str(error),
++                        "inactiveSeconds": round(inactive_for, 1),
++                        "elapsedSeconds": round(elapsed, 1),
++                    },
++                )
++                await self._emit_failure(task_id, session_id, provider, model, error, False)
++                task.cancel()
++                return
++        except asyncio.CancelledError:
++            return
+ 
+     async def _request_mission_approval(
+         self,
+@@ -939,7 +1090,26 @@ class NexusCoreServer:
+             },
+         )
+         try:
+-            decision = await future
++            try:
++                decision = await asyncio.wait_for(
++                    asyncio.shield(future), timeout=self.approval_timeout_seconds
++                )
++            except TimeoutError as exc:
++                if not future.done():
++                    future.cancel()
++                await self.emit(
++                    "mission.approval.expired",
++                    session_id=session_id,
++                    task_id=task_id,
++                    data={
++                        "approvalId": approval_id,
++                        "timeoutSeconds": self.approval_timeout_seconds,
++                        "message": "Mission approval expired before a response was received.",
++                    },
++                )
++                raise ApprovalTimeoutError(
++                    f"Mission approval expired after {self.approval_timeout_seconds:.0f} seconds."
++                ) from exc
+         finally:
+             self.pending_mission_approvals.pop(approval_id, None)
+ 
+@@ -1301,7 +1471,28 @@ class NexusCoreServer:
+                     },
+                 )
+                 try:
+-                    return await future
++                    try:
++                        return await asyncio.wait_for(
++                            asyncio.shield(future), timeout=self.approval_timeout_seconds
++                        )
++                    except TimeoutError as exc:
++                        if not future.done():
++                            future.cancel()
++ 

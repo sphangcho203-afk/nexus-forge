@@ -1,0 +1,104 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 773fed4..d8562c4 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -3,6 +3,7 @@
+ 
+ ## 0.5.0-alpha.34
+ 
++- R2 hotfix: added approval expiry, silent-task watchdogs, uncaught-task recovery, terminal-state deduplication, and cache-free packaging.
+ - Added governed Mission Fabric with bounded autonomy budgets.
+ - Added provider-proposed specialist handoffs with durable ownership and evidence continuity.
+ - Enforced specialist capability scopes independently of mission auto-approval.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 42e5ba3..89aa08b 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -2,6 +2,16 @@
+ 
+ Alpha.34 strengthens NEXUS by connecting mission budgets, specialist teams, provider recovery, skill contracts, permissions, and evidence into one governed fabric.
+ 
++## R2 lifecycle hotfix
++
++- Expire unanswered mission and tool approvals after 10 minutes instead of waiting indefinitely.
++- Stop tasks after 20 minutes without observable activity or two hours of total runtime.
++- Convert uncaught background-task exceptions into durable `FAILED` mission events.
++- Prevent watchdog failures from being overwritten by a later cancellation event.
++- Remove expired approval blockers from canonical mission state.
++- Expose approval and task watchdog limits through diagnostics.
++- Package the release without Python bytecode or pytest caches.
++
+ ## Mission budgets
+ 
+ - Bounded cycles, provider calls, tool calls, workspace writes, shell calls, network calls, tokens, and elapsed time.
+@@ -58,7 +68,7 @@ Alpha.34 improves orchestration and control logic. It does not make external mod
+ 
+ ## Automated release evidence
+ 
+-- 181 Python tests passed.
++- 186 Python tests passed, including R2 approval, watchdog, and background-failure regressions.
+ - 85 Go tests passed.
+ - Go race detector and vet passed.
+ - 12/12 deterministic Mission Fabric evaluations passed.
+diff --git a/nexus/core_rpc/server.py b/nexus/core_rpc/server.py
+index b23f544..3e232d4 100644
+--- a/nexus/core_rpc/server.py
++++ b/nexus/core_rpc/server.py
+@@ -67,6 +67,29 @@ from nexus.core_rpc.protocol import (
+ AGENTS: tuple[dict[str, object], ...] = tuple(manifest.to_dict() for manifest in agent_roster())
+ 
+ 
++class ApprovalTimeoutError(TimeoutError):
++    """Raised when an approval prompt is no longer answered in time."""
++
++
++class TaskStalledError(TimeoutError):
++    """Raised when a background mission stops producing activity."""
++
++
++class BackgroundTaskError(RuntimeError):
++    """Raised when a tracked task escapes its normal failure boundary."""
++
++
++def _env_seconds(name: str, default: float, minimum: float) -> float:
++    raw = os.getenv(name, "").strip()
++    if not raw:
++        return default
++    try:
++        value = float(raw)
++    except ValueError:
++        return default
++    return max(minimum, value)
++
++
+ class StdioTransport:
+     """Line-delimited JSON transport that never writes logs to stdout."""
+ 
+@@ -116,11 +139,24 @@ class NexusCoreServer:
+             timeout_seconds=self.config.bridges.timeout_seconds,
+         )
+         self.tasks: dict[str, asyncio.Task[None]] = {}
++        self.task_watchdogs: dict[str, asyncio.Task[None]] = {}
++        self.task_context: dict[str, dict[str, str]] = {}
++        self.task_activity: dict[str, float] = {}
++        self.terminal_tasks: set[str] = set()
+         self.pending_approvals: dict[str, dict[str, Any]] = {}
+         self.pending_mission_approvals: dict[str, dict[str, Any]] = {}
+         self.permission_grants = PermissionGrantStore()
+         self.provider_tests: dict[str, dict[str, Any]] = {}
+         self.skills = SkillRegistry(Path.home() / ".nexus" / "skills")
++        self.approval_timeout_seconds = _env_seconds(
++            "NEXUS_APPROVAL_TIMEOUT_SECONDS", 600.0, 1.0
++        )
++        self.task_stale_seconds = _env_seconds(
++            "NEXUS_TASK_STALE_SECONDS", 1_200.0, 5.0
++        )
++        self.task_max_seconds = _env_seconds(
++            "NEXUS_TASK_MAX_SECONDS", 7_200.0, 30.0
++        )
+         self._stopping = False
+ 
+     async def emit(
+@@ -132,6 +168,10 @@ class NexusCoreServer:
+         data: dict[str, Any] | None = None,
+  
