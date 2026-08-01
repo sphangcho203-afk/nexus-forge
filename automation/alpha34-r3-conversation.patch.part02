@@ -1,0 +1,273 @@
+model)
++        argv = self._run_argv(spec, executable, prompt, external_session, model, conversation=conversation)
++        run_cwd = self.workspace
++        if conversation:
++            run_cwd = Path.home() / ".nexus" / "conversation"
++            run_cwd.mkdir(parents=True, exist_ok=True)
+         # Codex treats any non-TTY stdin as optional prompt context, even when a
+         # positional prompt is present.  Under a wrapper/proot bridge this can
+         # leave the reader waiting forever for EOF ("Reading additional input
+@@ -249,7 +254,7 @@ class AgentBridgeManager:
+             await on_event({"kind": "started", "bridge": bridge_id, "argv": visible_argv})
+         process = await asyncio.create_subprocess_exec(
+             *argv,
+-            cwd=str(self.workspace),
++            cwd=str(run_cwd),
+             stdin=asyncio.subprocess.PIPE if stdin_payload is not None else asyncio.subprocess.DEVNULL,
+             stdout=asyncio.subprocess.PIPE,
+             stderr=asyncio.subprocess.PIPE,
+@@ -340,9 +345,20 @@ class AgentBridgeManager:
+             metadata={"executable": Path(executable).name, "structuredOutput": spec.structured_output, "promptTransport": "stdin" if spec.id == "codex" else "argv"},
+         )
+ 
+-    def _run_argv(self, spec: BridgeSpec, executable: str, prompt: str, external_session: str | None, model: str | None) -> list[str]:
++    def _run_argv(
++        self,
++        spec: BridgeSpec,
++        executable: str,
++        prompt: str,
++        external_session: str | None,
++        model: str | None,
++        *,
++        conversation: bool = False,
++    ) -> list[str]:
+         if spec.id == "codex":
+             args = [executable, "exec", "--json", "--skip-git-repo-check"]
++            if conversation:
++                args.extend(["--sandbox", "read-only"])
+             if model:
+                 args.extend(["--model", model])
+             if external_session:
+diff --git a/nexus/core_rpc/server.py b/nexus/core_rpc/server.py
+index 3e232d4894cd1771baa301fe996f0a8f6cff7dbb..944ded3503ab517dae8c1cd0a3125bb4f3eaddf7 100644
+--- a/nexus/core_rpc/server.py
++++ b/nexus/core_rpc/server.py
+@@ -40,7 +40,7 @@ from nexus.runtime.mentions import context_block, resolve_mentions
+ from nexus.runtime.capabilities import detect_model_capabilities
+ from nexus.runtime.intelligence import TaskKind, TaskProfile, analyse_task
+ from nexus.runtime.mission import MissionLedgerError, MissionStore
+-from nexus.runtime.brain import build_governed_bridge_prompt
++from nexus.runtime.brain import build_conversation_bridge_prompt, build_governed_bridge_prompt
+ from nexus.runtime.checkpoints import CheckpointManager
+ from nexus.runtime.crash_reports import write_crash_report
+ from nexus.runtime.health import repair_local_state, run_health_checks
+@@ -812,12 +812,16 @@ class NexusCoreServer:
+         agent = str(params.get("agent") or "orchestrator").strip()
+         turn_mode = str(params.get("mode") or "agent").strip().lower()
+         selected_bridge = str(params.get("bridge") or self.config.bridges.active or "native").strip().lower()
++        profile = analyse_task(
++            task_text,
++            requested_agent=selected_bridge if selected_bridge != "native" else agent,
++            ceiling=max(self.config.agent.max_iterations, 18),
++        )
++        conversational = turn_mode == "auto" and profile.kind in {TaskKind.CHAT, TaskKind.EXPLAIN}
++
+         if selected_bridge != "native":
+-            # Do not execute status/version probes before every delegated turn.
+-            # Agent Hub owns explicit readiness checks; task execution only needs
+-            # a supported bridge and an executable on PATH. Authentication
+-            # failures are then reported by the official CLI with a recovery
+-            # action instead of making every prompt wait for duplicate probes.
++            # A selected coding CLI may also answer ordinary dialogue, but casual
++            # turns must never inherit the repository execution contract.
+             try:
+                 bridge_spec = get_bridge_spec(selected_bridge)
+             except ValueError as exc:
+@@ -835,20 +839,26 @@ class NexusCoreServer:
+                     f"{bridge_spec.name} is not installed",
+                     {"bridge": selected_bridge, "detail": "Install the official CLI, then refresh /hub."},
+                 )
++            mode = "conversation" if conversational else "bridge"
+             try:
+                 session = self.sessions.load(session_id)
+                 self._name_session(session, task_text)
+                 self.sessions.append(
+                     session,
+                     "user_message",
+-                    {"content": task_text, "mode": "bridge", "agent": selected_bridge},
++                    {"content": task_text, "mode": mode, "agent": selected_bridge},
+                 )
+             except Exception as exc:
+                 raise RPCError(-32040, "Unable to update session", {"detail": str(exc)}) from exc
+             task_id = f"bridge_{uuid4().hex[:12]}"
+             self._create_mission(
+-                task_id=task_id, session_id=session_id, task=task_text, provider=selected_bridge, model=model,
+-                agent=selected_bridge, mode="bridge",
++                task_id=task_id,
++                session_id=session_id,
++                task=task_text,
++                provider=selected_bridge,
++                model=model,
++                agent=selected_bridge,
++                mode=mode,
+             )
+             await self.transport.write(
+                 response(
+@@ -856,15 +866,22 @@ class NexusCoreServer:
+                     {
+                         "accepted": True,
+                         "taskId": task_id,
+-                        "route": "bridge",
+-                        "kind": "external-agent",
++                        "route": "conversation" if conversational else "bridge",
++                        "kind": profile.kind.value if conversational else "external-agent",
+                         "agent": selected_bridge,
+                     },
+                 )
+             )
+-            task = asyncio.create_task(
+-                self._run_bridge_task(task_id, session_id, task_text, selected_bridge, model)
+-            )
++            if conversational:
++                task = asyncio.create_task(
++                    self._run_bridge_conversation(
++                        task_id, session_id, task_text, selected_bridge, model, profile
++                    )
++                )
++            else:
++                task = asyncio.create_task(
++                    self._run_bridge_task(task_id, session_id, task_text, selected_bridge, model)
++                )
+             self._track_task(
+                 task_id,
+                 task,
+@@ -873,8 +890,8 @@ class NexusCoreServer:
+                 model=model,
+             )
+             return None
+-        profile = analyse_task(task_text, requested_agent=agent, ceiling=max(self.config.agent.max_iterations, 18))
+-        direct = turn_mode == "auto" and profile.kind in {TaskKind.CHAT, TaskKind.EXPLAIN}
++
++        direct = conversational
+         try:
+             session = self.sessions.load(session_id)
+             self._name_session(session, task_text)
+@@ -887,8 +904,13 @@ class NexusCoreServer:
+             raise RPCError(-32040, "Unable to update session", {"detail": str(exc)}) from exc
+         task_id = f"turn_{uuid4().hex[:12]}"
+         self._create_mission(
+-            task_id=task_id, session_id=session_id, task=task_text, provider=provider, model=model,
+-            agent=profile.agent, mode="direct" if direct else "agent",
++            task_id=task_id,
++            session_id=session_id,
++            task=task_text,
++            provider=provider,
++            model=model,
++            agent=profile.agent,
++            mode="direct" if direct else "agent",
+         )
+         await self.transport.write(
+             response(
+@@ -1120,6 +1142,140 @@ class NexusCoreServer:
+             return "strict"
+         return self.config.agent.permission_mode
+ 
++    async def _run_bridge_conversation(
++        self,
++        task_id: str,
++        session_id: str,
++        content: str,
++        bridge: str,
++        model: str,
++        profile: Any,
++    ) -> None:
++        await self.emit(
++            "task.classified",
++            session_id=session_id,
++            task_id=task_id,
++            data={
++                "kind": profile.kind.value,
++                "complexity": profile.complexity.value,
++                "agent": bridge,
++                "confidence": profile.confidence,
++                "iterationBudget": 1,
++                "contextBudget": profile.context_budget,
++                "signals": [*profile.signals, "conversation-only"],
++                "route": "conversation",
++            },
++        )
++        streamed: list[str] = []
++        streaming_started = False
++
++        async def on_bridge_event(event: dict[str, Any]) -> None:
++            nonlocal streaming_started
++            kind = str(event.get("kind") or "")
++            if kind == "text":
++                text = str(event.get("text") or "")
++                if not text:
++                    return
++                if not streaming_started:
++                    streaming_started = True
++                    await self.emit(
++                        "phase.changed",
++                        session_id=session_id,
++                        task_id=task_id,
++                        data={"phase": "STREAMING"},
++                    )
++                streamed.append(text)
++                await self.emit(
++                    "model.delta",
++                    session_id=session_id,
++                    task_id=task_id,
++                    data={"text": text},
++                )
++
++        try:
++            await self.emit(
++                "conversation.started",
++                session_id=session_id,
++                task_id=task_id,
++                data={"provider": bridge, "model": model or "agent-default", "toolMode": "disabled"},
++            )
++            await self.emit(
++                "phase.changed",
++                session_id=session_id,
++                task_id=task_id,
++                data={"phase": "ANALYZING"},
++            )
++            await self.emit(
++                "phase.changed",
++                session_id=session_id,
++                task_id=task_id,
++                data={"phase": "SYNCHRONIZING"},
++            )
++            await self.emit(
++                "model.request.started",
++                session_id=session_id,
++                task_id=task_id,
++                data={"provider": bridge, "model": model or "agent-default", "mode": "conversation"},
++            )
++            await self.emit(
++                "phase.changed",
++                session_id=session_id,
++                task_id=task_id,
++                data={"phase": "THINKING"},
++            )
++            prompt = build_conversation_bridge_prompt(content, bridge)
++            result = await self.bridges.run(
++                bridge,
++                prompt,
++                nexus_session_id=session_id,
++                model=None,
++                on_event=on_bridge_event,
++                conversation=True,
++            )
++            session = self.sessions.load(session_id)
++            self.sessions.append(
++                session,
++                "assistant_message",
++                {
++                    "content": result.output,
++                    "mode": "conversation",
++                    "bridge": bridge,
++                    "external_session_id": result.session_id,
++                    "duration_ms": result.duration_ms,
++                },
++            )
++            session.status = "completed"
++            self.sessions.save(session)
++            await self.emit(
++                "model.request.completed",
++                session_id=session_id,
++                task_id=task_id,
++       

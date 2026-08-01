@@ -1,0 +1,65 @@
+gineering mission surfaces
+ 
+ <table>
+ <tr>
+@@ -110,9 +123,9 @@ These captures are generated from **`ui-go/internal/ui`**, the same renderer inc
+   <img src="docs/assets/brand/nexi-sticker.png" width="260" alt="NEXI promotional sticker artwork">
+ </p>
+ 
+-The image above is **promotional brand artwork**, not a terminal screenshot. NEXI is the operator character; the geometric N mark represents the runtime and repository. The terminal uses a compact xterm-256 portrait generated from the same checked-in NEXI source so the character remains recognizable without covering operational information.
++The image above is **promotional brand artwork**, not a terminal screenshot. NEXI is the operator character; the geometric N mark represents the runtime and repository. Character art is reserved for onboarding, idle identity, and explicitly branded surfaces. It is not injected into ordinary replies or completion reports.
+ 
+-This distinction is enforced by the media manifest and repository tests. Concept art cannot be stored in the `actual` capture directory.
++This distinction is enforced by renderer tests and media manifests. Concept art cannot be stored in the `actual` capture directory, and conversation completion is required to remain faceless and compact.
+ 
+ ---
+ 
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 89aa08bc89bf5370264d6ece134760ab30584589..8a179827d6c76b8801a989e11e23cd7ad669b3f1 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -2,6 +2,16 @@
+ 
+ Alpha.34 strengthens NEXUS by connecting mission budgets, specialist teams, provider recovery, skill contracts, permissions, and evidence into one governed fabric.
+ 
++## R3 conversation and interface redesign
++
++- Route greetings, explanations, and ordinary dialogue through a dedicated conversation path even when Codex or another coding CLI is selected.
++- Run external conversation turns from an isolated `~/.nexus/conversation` directory with tools locked and Codex read-only sandboxing.
++- Prevent casual prompts from triggering `git status`, workspace inspection, approvals, mission budgets, or evidence theatre.
++- Replace the single generic thinking line with visible Intake, Analyze, Synchronize, Think, and Transmit stages.
++- Remove the NEXI shadow/face from ordinary dialogue and completion reports.
++- Keep character art for intentional brand and onboarding surfaces only.
++- Add deterministic live and completed conversation captures generated from the shipped Go renderer.
++
+ ## R2 lifecycle hotfix
+ 
+ - Expire unanswered mission and tool approvals after 10 minutes instead of waiting indefinitely.
+@@ -68,8 +78,8 @@ Alpha.34 improves orchestration and control logic. It does not make external mod
+ 
+ ## Automated release evidence
+ 
+-- 186 Python tests passed, including R2 approval, watchdog, and background-failure regressions.
+-- 85 Go tests passed.
++- 189 Python tests passed, including R3 conversation routing, isolation, and renderer regressions.
++- 87 Go tests passed.
+ - Go race detector and vet passed.
+ - 12/12 deterministic Mission Fabric evaluations passed.
+ - 21/21 runtime health checks passed in a clean installation.
+diff --git a/nexus/bridges/manager.py b/nexus/bridges/manager.py
+index 0ad424e305a8b4655246fb6ae419be768bd0a06a..3102a171ab25b49bb05b262f87e8e7ebdb068915 100644
+--- a/nexus/bridges/manager.py
++++ b/nexus/bridges/manager.py
+@@ -226,6 +226,7 @@ class AgentBridgeManager:
+         nexus_session_id: str,
+         model: str | None = None,
+         on_event: BridgeEventCallback | None = None,
++        conversation: bool = False,
+     ) -> BridgeResult:
+         spec = get_bridge_spec(bridge_id)
+         if spec.id in {"native", "codex-security"}:
+@@ -234,7 +235,11 @@ class AgentBridgeManager:
+         if not executable:
+             raise FileNotFoundError(f"{spec.name} is not installed or is not on PATH")
+         external_session = self.session_store.get(nexus_session_id, bridge_id)
+-        argv = self._run_argv(spec, executable, prompt, external_session, 

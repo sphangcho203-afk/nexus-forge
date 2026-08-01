@@ -1,0 +1,81 @@
+	body = append(body, trimMobilePanel(panel, max(1, available-len(body)))...)
+ 	case len(conversation) > 0:
+-		body = append(body, p.brand+bold+"SEMANTIC TIMELINE // MISSION EVENTS"+reset, "")
++		section := "SEMANTIC TIMELINE // MISSION EVENTS"
++		if conversationMode {
++			section = "DIALOGUE STREAM // LIVE"
++		}
++		body = append(body, p.brand+bold+section+reset, "")
+ 		body = append(body, conversation...)
+ 		if m.LastFailure != nil {
+ 			recovery := mobileRecoveryLines(m, width, p)
+@@ -318,6 +433,9 @@ func renderMobile(m *Model, width, height, frame int, p palette) string {
+ 			}
+ 		} else if !m.Busy && (strings.EqualFold(m.MissionStatus, "completed") || strings.EqualFold(m.Phase, "done")) {
+ 			completion := mobileCompletionLines(m, width, p)
++			if conversationMode {
++				completion = conversationCompletionLines(m, width, p)
++			}
+ 			room := available - len(body)
+ 			if room > 2 {
+ 				body = append(body, "")
+@@ -330,6 +448,9 @@ func renderMobile(m *Model, width, height, frame int, p palette) string {
+ 		}
+ 		if m.Busy {
+ 			execution := mobileExecutionLines(m, width, frame, p)
++			if conversationMode {
++				execution = conversationCognitionLines(m, width, frame, p)
++			}
+ 			room := available - len(body)
+ 			if room > 1 {
+ 				body = append(body, "")
+@@ -684,7 +805,7 @@ func mobileConversationLines(m *Model, width int, p palette) []string {
+ 				}
+ 				lines = append(lines, p.ghost+"  "+connector+" "+reset+p.primary+line+reset)
+ 			}
+-			if !m.Busy && (status == "DONE" || status == "VERIFIED" || status == "COMPLETE") && body != "" {
++			if !m.Busy && !isConversationSurface(m) && (status == "DONE" || status == "VERIFIED" || status == "COMPLETE") && body != "" {
+ 				lines = append(lines, p.success+"  ✓ Evidence-backed response recorded in mission history"+reset)
+ 			}
+ 		case "ERROR":
+@@ -898,16 +1019,18 @@ func mobileRecoveryLines(m *Model, width int, p palette) []string {
+ }
+ 
+ func mobileCompletionLines(m *Model, width int, p palette) []string {
+-	lines := append([]string{}, nexiSignalLines(width, "VERIFIED COMPLETE", "✓", 84, p)...)
+-	lines = append(lines,
++	lines := []string{
++		centerANSI(p.success+bold+"╭─ VERIFIED RESULT ─╮"+reset, width),
++		centerANSI(p.success+bold+"◆  MISSION COMPLETE  ◆"+reset, width),
++		centerANSI(p.success+bold+"╰─ EVIDENCE LOCKED ─╯"+reset, width),
+ 		"",
+-		p.success+bold+"MISSION COMPLETE // EVIDENCE BACKED"+reset,
+-		p.secondary+fmt.Sprintf("Evidence %d  ·  Blockers %d  ·  Ledger revision %d", m.MissionEvidence, m.MissionBlockers, m.MissionRevision)+reset,
+-		p.success+"✓ "+reset+p.secondary+"Requested outcome reported with observed proof"+reset,
+-		p.success+"✓ "+reset+p.secondary+"Uncertainty remains explicit instead of hidden"+reset,
++		p.success + bold + "MISSION COMPLETE // EVIDENCE BACKED" + reset,
++		p.secondary + fmt.Sprintf("Evidence %d  ·  Blockers %d  ·  Ledger revision %d", m.MissionEvidence, m.MissionBlockers, m.MissionRevision) + reset,
++		p.success + "✓ " + reset + p.secondary + "Requested outcome reported with observed proof" + reset,
++		p.success + "✓ " + reset + p.secondary + "Uncertainty remains explicit instead of hidden" + reset,
+ 		"",
+-		p.info+bold+"NEXT"+reset+p.ghost+"  /evidence full proof · /new fresh mission · /changes workspace diff"+reset,
+-	)
++		p.info + bold + "NEXT" + reset + p.ghost + "  /evidence full proof · /new fresh mission · /changes workspace diff" + reset,
++	}
+ 	return lines
+ }
+ 
+@@ -1490,6 +1613,13 @@ func inputModeLabel(m *Model) string {
+ 	case m.CommandOpen:
+ 		return "Search commands"
+ 	case m.Busy:
++		if isConversationSurface(m) {
++			label := "CONVERSATION ACTIVE"
++			if len(m.Queue) > 0 {
++				return fmt.Sprintf("%s · %d waiting", label, len(m.Queue))
++			}
++			return label
++		}
+ 		label := experienceLabel(m.Phase)
+ 		if len(m.Queue) > 0 {
+ 			return fmt.Sprintf("%s · %d waiting", label, len(m.Queue))

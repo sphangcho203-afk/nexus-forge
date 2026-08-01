@@ -1,0 +1,288 @@
+         data={"characters": len(result.output), "bridge": bridge, "mode": "conversation"},
++            )
++            await self.emit(
++                "conversation.completed",
++                session_id=session_id,
++                task_id=task_id,
++                data={"content": result.output, "provider": bridge, "toolsUsed": 0, "workspaceTouched": False},
++            )
++            await self.emit(
++                "phase.changed",
++                session_id=session_id,
++                task_id=task_id,
++                data={"phase": "DONE"},
++            )
++            await self.emit(
++                "task.completed",
++                session_id=session_id,
++                task_id=task_id,
++                data={"status": "DONE", "bridge": bridge, "mode": "conversation"},
++            )
++        except asyncio.CancelledError:
++            await self._emit_cancelled(task_id, session_id)
++            raise
++        except Exception as exc:
++            await self._emit_failure(task_id, session_id, bridge, model, exc, bool(streamed))
++
+     async def _run_bridge_task(
+         self,
+         task_id: str,
+@@ -1340,7 +1496,8 @@ class NexusCoreServer:
+                     task_id=task_id,
+                     data={"files": [item.path for item in mentions]},
+                 )
+-            await self.emit("phase.changed", session_id=session_id, task_id=task_id, data={"phase": "THINKING"})
++            await self.emit("phase.changed", session_id=session_id, task_id=task_id, data={"phase": "ANALYZING"})
++            await self.emit("phase.changed", session_id=session_id, task_id=task_id, data={"phase": "SYNCHRONIZING"})
+             await self.emit(
+                 "model.request.started",
+                 session_id=session_id,
+diff --git a/nexus/runtime/brain.py b/nexus/runtime/brain.py
+index 335ba2f0400755673e8e49e920f46cda51742833..e524d5f30644d24ddc37167906144d3947348a97 100644
+--- a/nexus/runtime/brain.py
++++ b/nexus/runtime/brain.py
+@@ -664,6 +664,26 @@ class CognitiveCore:
+         }
+ 
+ 
++def build_conversation_bridge_prompt(message: str, bridge: str) -> str:
++    """Keep ordinary dialogue outside the repository execution contract."""
++    return f"""NEXUS FORGE CONVERSATION LINK v1
++
++You are the {bridge} conversation provider inside NEXUS FORGE.
++This is ordinary dialogue, not an engineering mission.
++
++USER MESSAGE
++{message}
++
++CONVERSATION RULES
++- Answer the user directly and naturally.
++- Do not inspect the repository, filesystem, Git state, environment, or workspace.
++- Do not run commands, invoke tools, edit files, or claim verification.
++- Do not produce a mission report, evidence ledger, file-change summary, or implementation plan unless explicitly requested.
++- Keep hidden reasoning private. Return only the useful answer.
++
++Respond now."""
++
++
+ def build_governed_bridge_prompt(task: str, bridge: str, workspace: str) -> str:
+     """Wrap an external coding-agent prompt in the same NEXUS engineering doctrine."""
+     return f"""NEXUS FORGE GOVERNED EXECUTION CONTRACT v3
+diff --git a/scripts/build_release.py b/scripts/build_release.py
+index cc3907eb147efe56e07f3ea82a4887188793f77a..229a6d102edcc0ff42410f77e82ed37a1d43ca80 100644
+--- a/scripts/build_release.py
++++ b/scripts/build_release.py
+@@ -17,7 +17,7 @@ from nexus.component_integrity import COMMAND_SCHEMA
+ OUT_DIR = ROOT.parent
+ DISPLAY_VERSION = "0.5.0-alpha.34"
+ PACKAGE_VERSION = "0.5.0a34"
+-RELEASE_REVISION = "r2"
++RELEASE_REVISION = "r3"
+ ZIP_PATH = OUT_DIR / f"nexus-agent-v{DISPLAY_VERSION}-{RELEASE_REVISION}.zip"
+ CHECKSUM_PATH = OUT_DIR / f"nexus-agent-v{DISPLAY_VERSION}-{RELEASE_REVISION}.zip.sha256"
+ WHEEL_SOURCE = ROOT / "dist" / f"nexus_termux_agent-{PACKAGE_VERSION}-py3-none-any.whl"
+diff --git a/tests/test_conversation_bridge_alpha34_r3.py b/tests/test_conversation_bridge_alpha34_r3.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..dbd3a76cbc6add87e2ad5e0c7c2d331e236198c0
+--- /dev/null
++++ b/tests/test_conversation_bridge_alpha34_r3.py
+@@ -0,0 +1,170 @@
++from __future__ import annotations
++
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++import time
++
++import pytest
++
++from nexus.bridges.manager import AgentBridgeManager
++from nexus.bridges.registry import get_bridge_spec
++from nexus.bridges.store import BridgeSessionStore
++from nexus.component_integrity import client_initialize_params
++from nexus.runtime.brain import build_conversation_bridge_prompt
++
++
++def test_conversation_prompt_forbids_repository_execution() -> None:
++    prompt = build_conversation_bridge_prompt("hello", "codex")
++    assert "ordinary dialogue" in prompt
++    assert "Do not inspect the repository" in prompt
++    assert "Do not run commands" in prompt
++    assert "mission report" in prompt
++    assert "hello" in prompt
++
++
++def test_codex_conversation_argv_is_read_only() -> None:
++    manager = AgentBridgeManager(Path("/tmp/repo"), BridgeSessionStore(Path("/tmp/nexus-r3-bridge.json")))
++    argv = manager._run_argv(
++        get_bridge_spec("codex"),
++        "/usr/bin/codex",
++        "hello",
++        None,
++        None,
++        conversation=True,
++    )
++    assert argv[:4] == ["/usr/bin/codex", "exec", "--json", "--skip-git-repo-check"]
++    assert argv[-1] == "-"
++    assert argv[argv.index("--sandbox") + 1] == "read-only"
++
++
++def _read_until(proc: subprocess.Popen[str], predicate, timeout: float = 10.0):
++    assert proc.stdout is not None
++    deadline = time.monotonic() + timeout
++    seen: list[dict] = []
++    while time.monotonic() < deadline:
++        line = proc.stdout.readline()
++        if not line:
++            if proc.poll() is not None:
++                stderr = proc.stderr.read() if proc.stderr else ""
++                raise AssertionError(f"core stopped early: {stderr}")
++            continue
++        payload = json.loads(line)
++        seen.append(payload)
++        if predicate(payload):
++            return payload, seen
++    raise AssertionError(f"timed out; messages={seen}")
++
++
++def _send(proc: subprocess.Popen[str], payload: dict) -> None:
++    assert proc.stdin is not None
++    proc.stdin.write(json.dumps(payload) + "\n")
++    proc.stdin.flush()
++
++
++def _write_fake_codex(bin_dir: Path) -> Path:
++    executable = bin_dir / "codex"
++    executable.write_text(
++        """#!/usr/bin/env python3
++import json, os, pathlib, sys
++log_dir = pathlib.Path(os.environ['CODEX_FAKE_LOG_DIR'])
++log_dir.mkdir(parents=True, exist_ok=True)
++args = sys.argv[1:]
++(log_dir / 'argv.json').write_text(json.dumps(args), encoding='utf-8')
++(log_dir / 'cwd.txt').write_text(os.getcwd(), encoding='utf-8')
++prompt = sys.stdin.read()
++(log_dir / 'prompt.txt').write_text(prompt, encoding='utf-8')
++if 'exec' not in args:
++    print('unsupported', file=sys.stderr)
++    raise SystemExit(2)
++print(json.dumps({'type':'thread.started','thread_id':'thread_conversation_r3'}))
++print(json.dumps({'type':'item.completed','item':{'type':'reasoning','text':'private reasoning'}}))
++print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':'Hey. What are we building?'}}))
++""",
++        encoding="utf-8",
++    )
++    executable.chmod(0o755)
++    return executable
++
++
++def test_selected_codex_routes_hello_to_tool_free_conversation(tmp_path: Path) -> None:
++    bin_dir = tmp_path / "bin"
++    bin_dir.mkdir()
++    _write_fake_codex(bin_dir)
++    log_dir = tmp_path / "codex-log"
++
++    env = os.environ.copy()
++    env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1])
++    env["XDG_CONFIG_HOME"] = str(tmp_path / "config")
++    env["XDG_DATA_HOME"] = str(tmp_path / "data")
++    env["HOME"] = str(tmp_path / "home")
++    env["PATH"] = str(bin_dir) + os.pathsep + env.get("PATH", "")
++    env["CODEX_FAKE_LOG_DIR"] = str(log_dir)
++
++    proc = subprocess.Popen(
++        [sys.executable, "-m", "nexus.core_rpc", "--workspace", str(tmp_path / "workspace")],
++        stdin=subprocess.PIPE,
++        stdout=subprocess.PIPE,
++        stderr=subprocess.PIPE,
++        text=True,
++        env=env,
++        bufsize=1,
++    )
++    try:
++        _send(proc, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": client_initialize_params("r3-test")})
++        _read_until(proc, lambda row: row.get("id") == 1)
++        _send(proc, {"jsonrpc": "2.0", "id": 2, "method": "session.create", "params": {"provider": "mock", "model": "nexus-mock"}})
++        created, _ = _read_until(proc, lambda row: row.get("id") == 2)
++        session_id = created["result"]["sessionId"]
++
++        _send(
++            proc,
++            {
++                "jsonrpc": "2.0",
++                "id": 3,
++                "method": "agent.submit",
++                "params": {
++                    "sessionId": session_id,
++                    "task": "hello",
++                    "provider": "mock",
++                    "model": "nexus-mock",
++                    "bridge": "codex",
++                    "mode": "auto",
++                },
++            },
++        )
++        accepted, accepted_seen = _read_until(proc, lambda row: row.get("id") == 3)
++        assert accepted["result"]["route"] == "conversation"
++        assert accepted["result"]["kind"] == "chat"
++        task_id = accepted["result"]["taskId"]
++        completed, events = _read_until(
++            proc,
++            lambda row: row.get("method") == "event"
++            and row.get("params", {}).get("task_id") == task_id
++            and row.get("params", {}).get("type") == "task.completed",
++        )
++        assert completed["params"]["data"]["mode"] == "conversation"
++        all_rows = accepted_seen + events
++        event_types = [
++            row.get("params", {}).get("type")
++            for row in all_rows
++            if row.get("method") == "event" and row.get("params", {}).get("task_id") == task_id
++        ]
++        assert "conversation.started" in event_types
++        assert "conversation.completed" in event_types
++        assert "mission.approval.requested" not in event_types
++        assert "bridge.activity" not in event_types
++
++        argv = json.loads((log_dir / "argv.json").read_text(encoding="utf-8"))
++        assert argv[argv.index("--sandbox") + 1] == "read-only"
++        assert (log_dir / "cwd.txt").read_text(encoding="utf-8").endswith("/.nexus/conversation")
++        prompt = (log_dir / "prompt.txt").read_text(encoding="utf-8")
++        assert "Do not inspect the repository" in prompt
++        assert "Do not run commands" in prompt
++        assert "hello" in prompt
++    finally:
++        if proc.poll() is None:
++            proc.terminate()
++            proc.wait(timeout=3)
+diff --git a/ui-go/cmd/nexus-render/main.go b/ui-go/cmd/nexus-render/main.go
+index 1b98481e1e8ed0134be2cfba8f379209d1bfcba7..d9924310acbd389fd51c3aaf15691e0a405d957e 100644
+--- a/ui-go/cmd/nexus-render/main.go
++++ b/ui-go/cmd/nexus-render/main.go
+@@ -12,7 +12,7 @@ import (
+ func main() {
+ 	width := flag.Int("width", 72, "terminal columns")
+ 	height := flag.Int("height", 78, "terminal rows")
+-	state := flag.String("state", "working", "preview state: boot, idle, working, provider, approval, recovery, complete")
++	state := flag.String("state", "working", "preview state: boot, idle, conversation, conversation-complete, working, provider, approval, recovery, complete")
+ 	renderTime := flag.String("time", "", "fixed RFC3339 clock for deterministic media")
+ 	flag.Parse()
+ 
+@@ -63,6 +63,34 @@ func previewModel(state string, now time.Time) *ui.Model {
+ 	model.SkipBoot()
+ 
+ 	switch state {
++	case "conversation":
++		model.Busy = true
++		model.TaskID = "conversation_alpha34_r3"
++		model.MissionID = "conversation_alpha34_r3"
++		model.MissionMode = "conversation"
++		model.MissionStatus = "running"
++		model.Phase = "SYNCHRONIZING"
++		model.Messages = []ui.Message{
++			{Role: "YOU", Status: "SENT", Text: "hello", Time: now},
++			{Role: "NEXUS", Status: "THINKING", TaskID: model.TaskID, Text: "", Time: now},
++		}
++		model.Activities = []ui.Activity
