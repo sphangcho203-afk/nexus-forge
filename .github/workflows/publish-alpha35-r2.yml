@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'automation/alpha35-r2.patch.gz.b64.part*'
+      - 'automation/alpha35-r2-payload.sha256'
       - '.github/workflows/publish-alpha35-r2.yml'
   workflow_dispatch:
 
@@ -36,7 +37,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat automation/alpha35-r2.patch.gz.b64.part* | base64 --decode | gzip -d > /tmp/alpha35-r2.patch
+          cat automation/alpha35-r2.patch.gz.b64.part* > /tmp/alpha35-r2.patch.gz.b64
+          expected_payload="$(awk '{print $1}' automation/alpha35-r2-payload.sha256)"
+          actual_payload="$(sha256sum /tmp/alpha35-r2.patch.gz.b64 | awk '{print $1}')"
+          test "$expected_payload" = "$actual_payload"
+          base64 --decode /tmp/alpha35-r2.patch.gz.b64 | gzip -d > /tmp/alpha35-r2.patch
           git apply --check /tmp/alpha35-r2.patch
           git apply /tmp/alpha35-r2.patch
 
@@ -189,7 +194,7 @@ jobs:
           set -euo pipefail
           git config user.name 'NEXUS Release Bot'
           git config user.email 'actions@users.noreply.github.com'
-          git rm -f automation/alpha35-r2.patch.gz.b64.part*
+          git rm -f automation/alpha35-r2.patch.gz.b64.part* automation/alpha35-r2-payload.sha256
           rm -f automation/alpha34-r2.patch.part* automation/alpha34-r3-conversation.patch.part*
           rm -f .github/workflows/publish-alpha34-r2.yml .github/workflows/publish-alpha34-r3.yml
           git add -A
