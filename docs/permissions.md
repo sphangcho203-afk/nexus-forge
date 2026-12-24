@@ -15,6 +15,11 @@ never remembered for later missions.
 - **Autonomous:** read-only, network, and workspace writes may proceed; sensitive,
   destructive, and system-level actions still require approval.
 
+The mission-level `--auto-approve` option can bypass ordinary tool prompts for
+workspace writes and network operations. It never bypasses the explicit approval
+gate for `system_change`, `destructive`, or `sensitive` operations. In
+particular, it does not make shell execution implicitly trusted.
+
 Repository grants are tool-specific. Sensitive, destructive, and system-change
 approvals are never persisted.
 
